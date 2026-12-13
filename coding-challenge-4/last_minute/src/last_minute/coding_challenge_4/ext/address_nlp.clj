@@ -122,6 +122,7 @@
   - `:wards-by-prov` `{norm-prov -> #{norm-ward ...}}`
   - `:mapped-wards-by-prov` the same index before adding demo-only wards
   - `:mapped-old-wards` set of `[norm-prov norm-ward]` pairs with districts in `mapping.csv`
+  - `:new-ward-source-districts` source districts keyed by `[new-province new-ward]`
   - `:wards-table` ward lookup table from `ext.data/load-wards-csv`
 
   Throws `ex-info` on invalid `address-aliases.json` or `wards.csv`, and I/O exceptions
@@ -144,6 +145,7 @@
         districts-by-prov (atom {})
         wards-by-prov-dist (atom {})
         wards-by-prov (atom {})
+        new-ward-source-districts (atom {})
         mapped-old-wards (into #{}
                                (map (fn [{:keys [old_province old_ward]}]
                                       [(norm/normalize-name old_province)
@@ -156,6 +158,7 @@
             np (norm/normalize-name new_province)
             nw (norm/normalize-name new_ward)]
         (swap! districts-by-prov update op (fnil conj #{}) od)
+        (swap! new-ward-source-districts update [np nw] (fnil conj #{}) od)
         (swap! wards-by-prov-dist update [op od] (fnil conj #{}) ow)
         (swap! wards-by-prov update np (fnil conj #{}) nw)
         (swap! wards-by-prov update op (fnil conj #{}) ow)))
@@ -174,6 +177,7 @@
        :wards-by-prov @wards-by-prov
        :mapped-wards-by-prov mapped-wards-by-prov
        :mapped-old-wards mapped-old-wards
+       :new-ward-source-districts @new-ward-source-districts
        :wards-table wards-table})))
 
 (defn match-token
@@ -419,7 +423,12 @@
                             foreign-district? :district-province-conflict
                             ;; The mapping lists few districts; an unlisted tagged one abstains.
                             (seq unknown-districts) :unknown-district
-                            (and (seq dual-districts) (nil? mapped-district)) :district-ward-conflict)]
+                            (and (seq dual-districts) (nil? mapped-district)) :district-ward-conflict
+                            (and (not old-ward?) district-match ward
+                                 (seq explicit-districts)
+                                 (get-in gaz [:new-ward-source-districts [prov ward]])
+                                 (not (contains? (get-in gaz [:new-ward-source-districts [prov ward]])
+                                                 (:value district-match)))) :district-ward-conflict)]
              (if conflict
                (assoc (finish-result gaz raw {:province prov :district nil :ward nil}
                                      0.0 :deterministic threshold conflict)
