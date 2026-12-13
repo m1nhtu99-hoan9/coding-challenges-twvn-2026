@@ -34,11 +34,11 @@ The diagram covers Thomas's rebuild. Grace's follow-up workflow appears near the
 | ADR fixer | A different vendor's model | `docs/decisions/`, `docs/drivers.md`, targeted experiment fixes | Resolved all 150 findings, checked citations against book passages, ran pipe-flush experiment |
 | Builder | `agy` | `src/`, `test/`, `scripts/`, `bb.edn`, `README.md`, `AGENTS.md`, `GLOSSARY.md` | Babashka checks, test-first engine rebuild (`S0`–`S8`), capacity-hold HTTP demo |
 | Cold reader | A different vendor's model | Read-only across `last_minute/` | Senior-Java mental map, 18 doc findings, comment and docstring review |
-| Book research | NotebookLM | Read-only, one book per query | Grounded pointers into eight engineering books, kept at `chapter not verified` until passages are read |
+| Book research | AI research assistant over the book texts | Read-only, one book per query | Grounded pointers into eight engineering books, kept at `chapter not verified` until passages are read |
 | Routing agent | `agy` | `src/.../ext/` routing and vehicle-fit namespaces, `test-ext/`, `docs/extensions/geography.md`, `vehicle-fit.md` | Minimal in-process GraphHopper demo on free OpenStreetMap data, promise-percentile drill |
 | Business analyst | `agy` | `docs/extensions/split-linehaul-last-mile.md` | Analysis of a truck linehaul plus motorbike last-mile split, with options and acceptance criteria |
 
-The eight books queried in NotebookLM were *Clojure Applied*, *The Joy of Clojure*, *Fundamentals of Software Architecture*, *Software Architecture: The Hard Parts*, *Building Evolutionary Architectures*, *The Software Architect Elevator*, *Experimentation for Engineers*, and *Latency*.
+The eight books queried through the research assistant were *Clojure Applied*, *The Joy of Clojure*, *Fundamentals of Software Architecture*, *Software Architecture: The Hard Parts*, *Building Evolutionary Architectures*, *The Software Architect Elevator*, *Experimentation for Engineers*, and *Latency*.
 
 ## Workflow: what agents did and what Thomas did (2026-12-10)
 
@@ -60,7 +60,7 @@ No single check covers code, prose, and evidence at once, so the team layered fi
 - **Independent oracle.** Running `mise exec -- bb bench:load --with-oracle` streams 1,000,000 orders through `./run.sh`, checks the 60-second budget, and compares output byte-for-byte against an independent Python implementation of the brief.
 - **Doc and publication-safety checks.** Running `mise exec -- bb check:docs` verifies relative links, two-way ADR-experiment symmetry, and experiment structure. Running `mise exec -- bb check:public-safe` scans every file git would publish for local-path prefixes, and `mise exec -- bb test:checks` runs seeded broken fixtures against the scripts themselves.
 - **Outside readers.** Using a different vendor's model for read-only ADR review and cold reading caught contradictions between docs and code (such as an ADR claiming eager routes while the code used a lazy cache) that the writing model missed.
-- **Evidence labels.** Every factual claim carries one label (`observed`, `opened`, `reported`, `inferred`, or `NotebookLM-reported, chapter not verified`) and agents are forbidden to upgrade a label without running the check or reading the source.
+- **Evidence labels.** Every factual claim carries one label (`observed`, `opened`, `reported`, `inferred`, or `reported, chapter not verified`) and agents are forbidden to upgrade a label without running the check or reading the source.
 
 ## Mistakes made and how the team found them (2026-12-10)
 

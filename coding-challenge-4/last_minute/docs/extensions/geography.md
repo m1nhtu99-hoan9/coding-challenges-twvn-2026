@@ -235,7 +235,7 @@ Two operational lessons stand out (`observed`). First, a purely multiplicative f
 
 ### How the routing and promise numbers were tuned
 
-Every tuned threshold in this extension balances a primary business metric against explicit guardrail metrics, following the experimental framework in David Sweet, *Experimentation for Engineers: From A/B testing to Bayesian optimization* (Manning, 2023; book claims below are `NotebookLM-reported, chapter not verified`). Rather than collapsing trade-offs into one opaque weighted score, Sweet recommends *satisficing*: optimize one business metric while requiring each guardrail metric to clear its own threshold (*Chapter 7: Managing business metrics*).
+Every tuned threshold in this extension balances a primary business metric against explicit guardrail metrics, following the experimental framework in David Sweet, *Experimentation for Engineers: From A/B testing to Bayesian optimization* (Manning, 2023; book claims below are `reported, chapter not verified`). Rather than collapsing trade-offs into one opaque weighted score, Sweet recommends *satisficing*: optimize one business metric while requiring each guardrail metric to clear its own threshold (*Chapter 7: Managing business metrics*).
 
 | Tuned parameter | What it controls | Primary metric vs guardrail metrics | Values varied and dataset | Chosen value and why |
 | --- | --- | --- | --- | --- |

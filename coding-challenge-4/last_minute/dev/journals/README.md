@@ -13,8 +13,8 @@ These files preserve historical evidence, not instructions for the current sourc
 
 The copies replace personal filesystem prefixes with `<workspace>`, `$TMPDIR`, or `<home>`. Private identifier values become `<private-id>`. One quoted personal language-profile detail becomes `<team-profile detail removed>`. No outcome, test count, command, or output line in either build journal was rewritten. The journals already used portable paths.
 
-Some source records include several successive reviews. Their dates and evidence labels remain historical. A reference to a temporary file does not mean that temporary file is required for a current check. No private NotebookLM exports, authentication files, binaries, or tool caches are included.
+Some source records include several successive reviews. Their dates and evidence labels remain historical. A reference to a temporary file does not mean that temporary file is required for a current check. No private research-assistant exports, authentication files, binaries, or tool caches are included.
 
 The original test-first failures cannot occur on the completed source tree. Read the recorded failure beside its passing run. Re-running a green check verifies the current behavior; a green check does not prove the historical order of edits. See the archived [engine brief](../../docs/ai-briefs/test-first-engine-build.md) and [routing brief](../../docs/ai-briefs/routing-extension-build.md) for what the agents were told.
 
-For books, use the author, title, publisher, edition, and heading in the resolution log's `attribution_review` rows. A `passage-checked` label records what the original reviewer inspected. A corrector still needs lawful access to the cited book to verify the passage independently. NotebookLM answers are not reproducible evidence.
+For books, use the author, title, publisher, edition, and heading in the resolution log's `attribution_review` rows. A `passage-checked` label records what the original reviewer inspected. A corrector still needs lawful access to the cited book to verify the passage independently. AI research-assistant answers are not reproducible evidence.

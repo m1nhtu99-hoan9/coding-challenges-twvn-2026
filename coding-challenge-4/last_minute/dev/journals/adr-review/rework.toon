@@ -156,7 +156,7 @@ corrective_pass:
   history: "The 150 findings above record the first rework. The amendments below supersede their descriptions where that rework removed useful reasoning. The earlier deletions are not presented as the final resolution."
   finding_states: "140 fixed; 1 rejected; 9 question. This pass does not resolve the existing product and policy questions."
   scope: "All nine ADRs and drivers were revised. Only the DuckDB and hub-scale experiment records needed corresponding restoration changes. No engine, extension, spike, staging or commit changes."
-  research: "Used the vault research skill for source discovery. Inspected original source-text exports, title and copyright pages, and the relevant headings and passages. A NotebookLM answer was not used as passage verification."
+  research: "Used the vault research skill for source discovery. Inspected original source-text exports, title and copyright pages, and the relevant headings and passages. An AI research-assistant answer was not used as passage verification."
   source_limits: "Text exports were accessible for five books. Figures, formula images, printed-page mapping and full-book accuracy were not checked. No numbered edition was established for Sweet. Chris Ford's original text and figure were inaccessible."
   writing_tool_limit: "The first writing score misclassified Hohpe's public book title The Software Architect Elevator as a private framework mnemonic. Reported the tool issue and retained the correct title; final check results belong in the hand-back."
   evidence: "Passage checking supports only the named attribution. It does not upgrade any benchmark, model inference, migration estimate or product assumption."
