@@ -17,7 +17,8 @@
             [last-minute.coding-challenge-4.ext.routing-address :as raddr]
             [malli.core :as m]
             [malli.error :as me])
-  (:import [java.text Normalizer Normalizer$Form]))
+  (:import [java.text Normalizer Normalizer$Form]
+           [java.util.regex Pattern]))
 
 (set! *warn-on-reflection* true)
 
@@ -26,18 +27,26 @@
 (def ^:private AliasesSchema
   [:map-of [:string {:min 1}] [:string {:min 1}]])
 
-(def ^:private prefix-ascii-re
-  #"(?i)^(?:thanh pho|thi tran|thi xa|phuong|huyen|quan|tinh|tp|tx|tt|xa|q|h|p|x)(?:\.\s*|\s+|(?=\d))")
+(def ^:private ^Pattern admin-tag-re
+  ;; Consume the full tag so a second scan cannot split inside "thị xã".
+  #"(?iU)(?:^| )((?<ward>phường|phuong|xã|xa|thị trấn|thi tran|p|x|tt)(?= *\.| |[0-9])|(?<district>quận|quan|huyện|huyen|thị xã|thi xa|q|h|tx)(?= *\.| |[0-9])|(?<province>tỉnh|tinh|thành phố|thanh pho|tp)(?= *\.| )|hcm\b)")
 
-;; Role patterns run on NFC text; `u` folds Vietnamese capitals such as `Ư` and `Ậ`.
-(def ^:private ward-prefix-re
-  #"(?iu)^(?:phường|phuong|xã|xa|thị trấn|thi tran|p|x|tt)(?:\.\s*|\s+|(?=\d))")
+(defn- address-text
+  "Returns NFC text with the same separators collapsed as in core name comparison."
+  ^String [^String s]
+  (-> (Normalizer/normalize s Normalizer$Form/NFC)
+      (str/replace #"[\p{javaWhitespace}\p{Zs}]+" " ")
+      str/trim))
 
-(def ^:private district-prefix-re
-  #"(?iu)^(?:quận|quan|huyện|huyen|thị xã|thi xa|q|h|tx)(?:\.\s*|\s+|(?=\d))")
-
-(def ^:private province-prefix-re
-  #"(?iu)^(?:tỉnh|tinh|thành phố|thanh pho|tp)(?:\s*\.\s*|\s+)")
+(defn administrative-role
+  "Returns :ward, :district or :province for a leading tag in `token`, or nil."
+  [token]
+  (let [matcher (.matcher admin-tag-re (address-text (str token)))]
+    (when (.lookingAt matcher)
+      (cond
+        (.group matcher "ward") :ward
+        (.group matcher "district") :district
+        (.group matcher "province") :province))))
 
 (def ^:private alley-re
   #"(?i)(?:\bngõ\b|\bngo\b|\bngách\b|\bngach\b|\bhẻm\b|\bhem\b|\bkiệt\b|\bkiet\b|\bsẹc\b|\bsec\b|\b\d+/\d+)")
@@ -71,12 +80,12 @@
   ^String [^String s]
   (if (str/blank? s)
     ""
-    (let [a (-> (Normalizer/normalize (str s) Normalizer$Form/NFC)
-                strip-diacritics
-                str/trim
-                str/lower-case
-                (str/replace #"\s+" " "))]
-      (str/trim (str/replace a prefix-ascii-re "")))))
+    (let [cleaned (address-text (str s))
+          matcher (.matcher admin-tag-re cleaned)
+          name (if (and (.lookingAt matcher) (not= "hcm" (str/lower-case (.group matcher 1))))
+                 (str/replace-first (.substring cleaned (.end matcher)) #"^ *\. *|^ +" "")
+                 cleaned)]
+      (-> name strip-diacritics str/lower-case))))
 
 (defn redact-pii
   "Replaces Vietnamese phone numbers with `\"[PHONE]\"` and street-level house or alley
@@ -100,15 +109,6 @@
   (if (and (some? raw) (re-find alley-re raw))
     :alley
     :main))
-
-(defn- token-admin-hint
-  "Preserves administrative prefix type before stripping: :ward, :district, or nil."
-  [^String tok]
-  (let [t (str/trim (str tok))]
-    (cond
-      (re-find ward-prefix-re t) :ward
-      (re-find district-prefix-re t) :district
-      :else nil)))
 
 (defn load-gazetteer
   "Reads `provinces.json` and `mapping.csv` from `data-dir`, plus `wards.csv` and
@@ -184,8 +184,7 @@
   (`0.90`, `:alias`), then prefix-stripped ASCII (`0.92`, `:ascii`)."
   [raw-tok exact-map ascii-map aliases]
   (when-not (str/blank? raw-tok)
-    (let [cleaned (-> (Normalizer/normalize (str raw-tok) Normalizer$Form/NFC)
-                      str/trim str/lower-case (str/replace #"\s+" " "))
+    (let [cleaned (str/lower-case (address-text (str raw-tok)))
           ascii-raw (strip-diacritics cleaned)
           en (norm/normalize-name raw-tok)
           an (norm-ascii raw-tok)]
@@ -204,19 +203,27 @@
 
         :else nil))))
 
-(defn- split-address-parts [^String raw]
-  (let [cleaned (-> (Normalizer/normalize raw Normalizer$Form/NFC)
+(defn- split-at-tags [^String part]
+  (let [matcher (.matcher admin-tag-re part)]
+    (loop [parts [] start 0]
+      (if (.find matcher)
+        (let [tag-start (.start matcher 1)]
+          (recur (cond-> parts
+                   (> tag-start start) (conj (.substring part start tag-start)))
+                 tag-start))
+        (conj parts (.substring part start))))))
+
+(defn split-address-parts
+  "Returns trimmed address parts from `raw`, split at commas, parentheses, spaced dashes and administrative tags."
+  [^String raw]
+  (let [cleaned (-> (address-text raw)
                     (str/replace note-re "")
-                    (str/replace #"^[\s,;\-]+|[\s,;\-]+$" ""))
-        ;; A tag also starts a part when its comma is missing, so no tagged token hides.
-        ;; `U` makes `\b` Unicode-aware, so `Hà` is not read as the `H` tag; a digit may
-        ;; follow a tag directly, as in `Q7`.
-        tag-start #"(?iU)\s+(?=(?:P|Phường|Phuong|X|Xã|Xa|TT|Thị\s+trấn|Thi\s+tran|Q|Quận|Quan|H|Huyện|Huyen|TX|Thị\s+xã|Thi\s+xa|TP|Thành\s+phố|Thanh\s+pho|Tỉnh|Tinh|HCM)(?:\b|(?=\d)))"]
+                    (str/replace #"^[\s,;\-]+|[\s,;\-]+$" ""))]
     (into []
-          (comp (mapcat #(str/split (str/replace % tag-start ", ") #","))
+          (comp (mapcat split-at-tags)
                 (map str/trim)
                 (remove str/blank?))
-          (str/split cleaned #"\s*,\s*|\s+-\s+"))))
+          (str/split cleaned #"\s*[(),]\s*|\s+-\s+"))))
 
 (defn attach-ward-point
   "Returns a deterministic seeded point map from `ext.routing-address/ward->seeded-point`
@@ -248,13 +255,20 @@
   [parts hint [exact ascii] [other-exact other-ascii]]
   (let [candidates (rseq parts)
         match #(match-token % exact ascii nil)]
-    (or (some #(when (= hint (token-admin-hint %)) (match %)) candidates)
+    (or (some #(when (= hint (administrative-role %)) (match %)) candidates)
         (some (fn [part]
-                (when-not (token-admin-hint part)
+                (when-not (administrative-role part)
                   (when-let [candidate (match part)]
                     (when-not (match-token part other-exact other-ascii nil)
                       candidate))))
               candidates))))
+
+(defn- administrative-identity
+  "Returns the gazetteer identity of a tagged token, or its normalised unresolved spelling."
+  [token exact ascii]
+  (if-let [match (match-token token exact ascii nil)]
+    [:mapped (:value match)]
+    [:unresolved (norm-ascii token)]))
 
 (defn- district-elsewhere?
   "Returns true when `part` names a district of a province other than `prov` in `gaz`."
@@ -278,8 +292,7 @@
                            (let [part (nth parts i)]
                              (when-let [m (match-token part (:prov-exact gaz) (:prov-ascii gaz) (:aliases gaz))]
                                {:index i :match m
-                                :role (or (token-admin-hint part)
-                                          (when (re-find province-prefix-re part) :province))})))
+                                :role (administrative-role part)})))
                          indexes)
         explicit (filter #(= :province (:role %)) candidates)
         eligible (remove #(#{:ward :district} (:role %)) candidates)
@@ -311,7 +324,7 @@
                      ascii (into {} (map (fn [w] [(norm-ascii w) w])) wards)
                      ward-token? (fn [i]
                                    (let [part (nth parts i)]
-                                     (and (not= :district (token-admin-hint part))
+                                     (and (not= :district (administrative-role part))
                                           (match-token part exact ascii nil))))]
                  ;; Every competing province name must make sense as a ward here.
                  (and (some ward-token? (remove #{index} indexes))
@@ -360,7 +373,7 @@
                               (zero? index) (vec (reverse (subvec parts 1)))
                               :else (into (subvec parts 0 index) (subvec parts (inc index))))
                  last-tok (peek rest-parts)
-                 last-hint (when last-tok (token-admin-hint last-tok))
+                 last-hint (when last-tok (administrative-role last-tok))
                  dist-cands (get-in gaz [:districts-by-prov prov] #{})
                  dist-exact (into {} (map (fn [d] [d d])) dist-cands)
                  dist-ascii (into {} (map (fn [d] [(norm-ascii d) d])) dist-cands)
@@ -377,7 +390,7 @@
                  dual-districts (when (and old-ward? (nil? district-match))
                                   (into {}
                                         (keep (fn [part]
-                                                (when-not (token-admin-hint part)
+                                                (when-not (administrative-role part)
                                                   (when-let [m (match-token part dist-exact dist-ascii nil)]
                                                     [(:value m) m]))))
                                         rest-parts))
@@ -388,16 +401,17 @@
                  district-match (or district-match mapped-district)
                  known-old-pair? (and old-ward? district-match)
                  explicit-wards (into #{}
-                                      (comp (filter #(= :ward (token-admin-hint %)))
-                                            (map #(strip-diacritics (norm/normalize-name %))))
+                                      (comp (filter #(= :ward (administrative-role %)))
+                                            (map #(administrative-identity % w2-exact w2-ascii)))
                                       rest-parts)
-                 district-tokens (filterv #(= :district (token-admin-hint %)) rest-parts)
-                 explicit-districts (into #{}
-                                          (map #(strip-diacritics (norm/normalize-name %)))
-                                          district-tokens)
-                 ;; Keep every tagged district until it agrees with the selected province.
-                 unknown-districts (filterv #(nil? (match-token % dist-exact dist-ascii nil))
-                                            district-tokens)
+                 district-identities (into {}
+                                           (comp (filter #(= :district (administrative-role %)))
+                                                 (map (fn [part] [part (administrative-identity part dist-exact dist-ascii)])))
+                                           rest-parts)
+                 explicit-districts (set (vals district-identities))
+                 unknown-districts (keep (fn [[part [match-type _]]]
+                                           (when (= :unresolved match-type) part))
+                                         district-identities)
                  foreign-district? (some #(district-elsewhere? gaz prov %) unknown-districts)
                  conflict (cond
                             (> (count explicit-wards) 1) :ambiguous-ward

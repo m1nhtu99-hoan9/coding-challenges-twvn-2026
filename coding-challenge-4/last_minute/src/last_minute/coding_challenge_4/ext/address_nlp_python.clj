@@ -27,9 +27,6 @@
 (def ^:private note-strip-re
   #"(?i)(?:giao\s+.*|gọi\s+trước.*|goi\s+truoc.*|gọi\s+0\d{8,10}.*|\+?84\d{9,10}|\b0\d{9,10}\b)")
 
-(def ^:private ward-prefix-re
-  #"(?iu)^(?:phường|phuong|xã|xa|thị trấn|thi tran|p|x|tt)(?:\.\s*|\s+|(?=\d))")
-
 (defn init-python!
   "Initializes `libpython-clj2` once against `CC4_PYTHON_EXE` (or
   `\".venv-address-nlp/bin/python\"` relative to the working directory), imports
@@ -139,12 +136,12 @@
              p-score (double (:score prov-m))
              rem-spans (vec (remove #(= % (:span prov-m)) spans))
              ;; Check if there is an explicit ward-prefixed chunk (e.g., "P. ...")
-             ward-prefixed-spans (filterv #(boolean (re-find ward-prefix-re %)) comma-parts)
+             ward-prefixed-spans (filterv #(= :ward (anlp/administrative-role %)) comma-parts)
              dist-cands (get-in gaz [:districts-by-prov prov] #{})
              dist-exact (into {} (map (fn [d] [d d])) dist-cands)
              dist-ascii (into {} (map (fn [d] [(anlp/norm-ascii d) d])) dist-cands)
              ;; Match district only on chunks that are NOT ward-prefixed
-             dist-spans (vec (remove #(boolean (re-find ward-prefix-re %)) rem-spans))
+             dist-spans (vec (remove #(= :ward (anlp/administrative-role %)) rem-spans))
              dist-m (find-best-in-spans py-env dist-spans dist-exact dist-ascii nil 85.0)
              ward-cands (if dist-m
                           (get-in gaz [:wards-by-prov-dist [prov (:value dist-m)]] #{})
@@ -165,8 +162,8 @@
                       :district (when dist-m (:value dist-m))
                       :ward (when ward-m (:value ward-m))}
              explicit-district-missing? (and (nil? dist-m)
-                                             (boolean (re-find #"(?iu)(?:\b(?:quận|quan|huyện|huyen|thị xã|thi xa|q|h|tx)(?:\.\s*|\s+|(?=\d)))"
-                                                               (Normalizer/normalize (str raw) Normalizer$Form/NFC))))
+                                             (some #(= :district (anlp/administrative-role %))
+                                                   (anlp/split-address-parts (str raw))))
              raw-conf (cond
                         (and dist-m ward-m) (min (score->conf prov-m) (score->conf dist-m) (score->conf ward-m))
                         ward-m (min (score->conf prov-m) (score->conf ward-m))
