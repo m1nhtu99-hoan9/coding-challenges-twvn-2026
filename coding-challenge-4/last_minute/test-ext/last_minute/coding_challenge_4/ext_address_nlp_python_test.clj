@@ -193,3 +193,18 @@
                   (fn [& _] (reset! python-called? true) {})]
       (py-anlp/parse-hybrid gaz "Hẻm 8, P. Bình Phước, Tỉnh Đồng Nai, P. Tân Phú")
       (is (false? @python-called?)))))
+
+(deftest hybrid-keeps-administrative-roles-across-spacing-and-spelling
+  (with-redefs [py-anlp/parse-python-fallback
+                (fn [& _] (throw (ex-info "Unexpected Python fallback for a resolved administrative role" {})))]
+    (doseq [raw ["Q\u00a099, P. Bến Nghé, TP.HCM"
+                 "P. Bến Nghé, Q\u200399, TP.HCM"]]
+      (testing raw
+        (is (= [:deterministic :fallback :unknown-district]
+               ((juxt :method :route :reason) (py-anlp/parse-hybrid gaz raw 0.0))))))
+    (doseq [[raw expected] [["Phường Phú Cường, Thị xã Thủ Dầu Một, Bình Dương"
+                             {:province "bình dương" :district "thủ dầu một" :ward "phú cường"}]
+                            ["P. Bến Nghé, Q1, Q.1, TP.HCM"
+                             {:province "hồ chí minh" :district "1" :ward "bến nghé"}]]]
+      (testing raw
+        (is (= [:auto expected] ((juxt :route :address) (py-anlp/parse-hybrid gaz raw))))))))

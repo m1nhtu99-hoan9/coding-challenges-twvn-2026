@@ -226,3 +226,18 @@
   (let [result (anlp/parse-deterministic gaz "Hoàn Kiếm, Hà Nội, Hàng Bạc")]
     (is (= [:auto {:province "hà nội" :district "hoàn kiếm" :ward "hàng bạc"}]
            ((juxt :route :address) result)))))
+
+(deftest administrative-spacing-and-spelling-preserve-roles
+  (doseq [raw ["Q\u00a099, P. Bến Nghé, TP.HCM"
+               "P. Bến Nghé, Q\u200399, TP.HCM"]]
+    (testing raw
+      (is (= [:fallback :unknown-district {:province "hồ chí minh" :district nil :ward nil}]
+             ((juxt :route :reason :address) (anlp/parse-deterministic gaz raw))))))
+  (doseq [[raw expected] [["Phường Phú Cường, Thị xã Thủ Dầu Một, Bình Dương"
+                           {:province "bình dương" :district "thủ dầu một" :ward "phú cường"}]
+                          ["Phường Phú Cường THỊ\u00a0XÃ Thủ Dầu Một, Bình Dương"
+                           {:province "bình dương" :district "thủ dầu một" :ward "phú cường"}]
+                          ["P. Bến Nghé, Q1, Q.1, TP.HCM"
+                           {:province "hồ chí minh" :district "1" :ward "bến nghé"}]]]
+    (testing raw
+      (is (= [:auto expected] ((juxt :route :address) (anlp/parse-deterministic gaz raw)))))))
