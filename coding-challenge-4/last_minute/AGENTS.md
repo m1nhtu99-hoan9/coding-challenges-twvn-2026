@@ -28,6 +28,7 @@ Follow only the record that governs your task:
 - [ADR 0008: Linking decisions, experiments, and scratchpads](docs/decisions/0008-linking-decisions-experiments-and-scratchpads.md): follow before editing docs for two-way ADR-experiment links, pre-registration honesty, and publication-scan rules.
 - [ADR 0009: Where business rules live](docs/decisions/0009-where-business-rules-live.md): follow when comparing Extensible Data Notation (EDN) policy tables against external rule engines for post-submission extensions.
 - [Post-baseline extensions and future proposals](docs/extensions/README.md): follow for the built post-baseline extensions, unbuilt future proposals, and day-one boundaries.
+- [The PR review loop (2026-12-13)](docs/working-with-ai.md#the-pr-review-loop-2026-12-13): follow for the landed PR #1 review and fix loop, the gap-tracing rule, selected archived [task briefs](docs/ai-briefs/README.md), the [submission revision map](docs/submission-revision-map.md), and the unmerged address-proposer experiment.
 - [Experiment records](docs/experiments/) and [runnable spikes](dev/spikes/): follow when verifying a number, workload, or benchmark cited by an ADR. Spikes are tests of ideas and belong beside their explaining experiment records.
 
 ## Core architectural guards

@@ -54,13 +54,13 @@ The team branch at `dba172497deb6daaf23da7ae007498b34fe7e7e6` reapplies the cont
 
 ## Review revisions
 
-The AI collaboration record originally used these review-branch names. The integrated equivalents have the corresponding test and source changes. Fresh runs reproduced the documented failing assertions and passing direct children.
+The AI collaboration record originally used these review-branch names, and [The PR review loop (2026-12-13)](working-with-ai.md#the-pr-review-loop-2026-12-13) links the archived briefs, sensor checks, and public threads on [PR #1](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/1). The integrated equivalents have the corresponding test and source changes. Fresh runs reproduced the documented failing assertions and passing direct children.
 
-| Historical revision | Reachable revision | Change |
-| --- | --- | --- |
-| `ebd5260` | `b501f4e` | Competing explicit districts · RED |
-| `24afd6e` | `099152e` | Competing explicit districts · GREEN |
-| `63f29d0` | `4b44703` | Uppercase and NFD tags · RED |
-| `2f65b0b` | `ec82948` | Uppercase and NFD tags · GREEN |
-| `e58e598` | `8cbf7ce` | Ward hidden by a missing comma · RED |
-| `22cf8e8` | `1187ba1` | Ward hidden by a missing comma · GREEN |
+| Historical revision | Reachable revision | Change | Step |
+| --- | --- | --- | --- |
+| `ebd5260` | `b501f4e` | test(coding-challenge-4): reproduce dropped and competing explicit districts | RED |
+| `24afd6e` | `099152e` | fix(coding-challenge-4): abstain on competing or foreign explicit districts | GREEN |
+| `63f29d0` | `4b44703` | test(coding-challenge-4): reproduce uppercase and NFD administrative tags | RED |
+| `2f65b0b` | `ec82948` | fix(coding-challenge-4): recognise administrative tags in any case and Unicode form | GREEN |
+| `e58e598` | `8cbf7ce` | test(coding-challenge-4): reproduce a ward hidden by a missing comma | RED |
+| `22cf8e8` | `1187ba1` | fix(coding-challenge-4): split before administrative tags inside every address part | GREEN |

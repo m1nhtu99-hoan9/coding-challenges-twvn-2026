@@ -116,6 +116,99 @@ Grace directed the follow-up to use the public specification and independently d
 
 Codex checked additional input classes using exact rational arithmetic without calling the team’s Python oracle. For the address extension, Codex labelled a separate synthetic panel from the public mapping before comparing the two builds. Both checks used temporary harnesses. The linked regressions and the [published evaluation command](extensions/address-nlp.md) provide the repository evidence.
 
+## The PR review loop (2026-12-13)
+
+Thomas ran a cross-vendor review and test-first remediation loop on [PR #1](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/1) (`coding-challenge-4/review-corrections`, 43 initial commits ending at `931d878`) while the author (`@gracephan-vn`) was away. A coordinator dispatched a read-only reviewer from one model family, a fixer from another model family, and a replacement reviewer after the first reviewer hit its usage limit. The seven behaviour fixes and the new index-count check landed as failing test commits (RED) followed by direct passing implementation commits (GREEN). Separately, `9c85879` added a passing guard for an earlier Python fallback fix, and doc updates landed in `docs` commits. The replacement reviewer tested the recorded sensor pairs by reverting only the GREEN source files locally, and Thomas rebase-merged PR #1 onto `coding-challenge-4/last_minute` at `efe66f0`. The historical parser, hold-demo, and doc fixes landed on `coding-challenge-4/last_minute`; the separate proposer-and-verifier experiment on [PR #2](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/2) did not merge. The [submission revision map](submission-revision-map.md) links the pre-merge SHAs from the review threads to the reachable commits on `coding-challenge-4/last_minute`. The tables in [Review corrections while the author was away](#review-corrections-while-the-author-was-away) below list the resulting commit pairs.
+
+### Briefs, roles, and cross-vendor model split
+
+Thomas separated writing from judging by putting the fixer and the reviewers on different model families. So one model family did not grade its own patches. Selected saved briefs and coordinator addenda from these runs (not a complete transcript of all prompts or chat exchanges) are archived as scrubbed copies in [docs/ai-briefs/](ai-briefs/README.md) without rewriting historical instructions:
+
+- [pr1-review.md](ai-briefs/pr1-review.md): initial read-only review of PR #1 at `931d878`, replaying the 13 test-first pairs and verifying head checks in detached worktrees.
+- [pr1-babysitter.md](ai-briefs/pr1-babysitter.md): read-only poller watching PR #1 every three minutes to wake the reviewer on new commits or replies.
+- [pr1-fixer.md](ai-briefs/pr1-fixer.md): test-first remediation of the open PR #1 findings on the PR branch while the author was away, with truthful commit provenance and thread replies.
+- [pr1-gap-tracing.md](ai-briefs/pr1-gap-tracing.md): separate coordinator addendum asking the fixer and reviewer to trace each finding's provenance and add or propose a class-level guard or sensor.
+- [pr1-reviewer-2.md](ai-briefs/pr1-reviewer-2.md): takeover review brief after the first reviewer hit its usage limit, adding adversarial probes, revert-GREEN sensor checks, and disambiguation of ambiguous claims.
+- [address-proposer.md](ai-briefs/address-proposer.md): separate-branch architecture experiment comparing address proposers behind a single Clojure verifier (frozen and unmerged).
+- [final-fix.md](ai-briefs/final-fix.md): follow-up task after `359029a` for a post-merger ward and explicit district conflict plus a final validation pass on [reproduce.md](reproduce.md); the fix is still running, and reachable RED/GREEN commits and observed rerun numbers await the verified fixer handoff.
+
+| Role | Tooling and model provenance | Permissions and scope | Primary outputs |
+| --- | --- | --- | --- |
+| Coordinator | `omp` in `herdr`, Claude Opus 5.5 (observed in commit provenance lines `3d817a6`–`dba1724`) | Relayed `$TMPDIR` handoffs, checked RED/GREEN lineage before relaying, reproduced blockers, removed the private denylist test-first | Selected saved briefs, verified relays, commits `3d817a6`, `f877cb8`, `efe66f0`, `b066479`, `dba1724` |
+| First reviewer | `omp`, different vendor family (`GPT-6.3-Astra` reported in coordinator recap; saved brief and GitHub review do not print the model name) | Read-only in detached worktrees; drafted review for coordinator posting | Initial `REQUEST_CHANGES` review on PR #1 (6 line comments, 3 file comments, 2 hold-demo limits in review body) |
+| Babysitter | `omp`, `GPT-6 Luna` (reported in coordinator recap; saved brief does not print the model name) | Read-only GitHub poller every three minutes; never pushed or posted | Three no-change polls before the fixer replaced this role |
+| Fixer (and address-proposer author) | `omp`, Claude Opus 5.5 (observed in [pr1-fixer.md](ai-briefs/pr1-fixer.md) and commit provenance lines `b501f4e`–`c6e0cc7` and `7a8feca`–`631ea78`) | Committed test-first RED/GREEN pairs in isolated worktrees and posted `🤖` thread replies; never resolved threads or merged | Landed PR #1 fix commits `b501f4e`–`c6e0cc7`; unmerged [PR #2](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/2) (`7a8feca`–`631ea78`) |
+| Replacement reviewer | `agy`, different vendor family from the fixer (`Gemini 4 Neon, high` reported in coordinator recap; saved brief and GitHub reviews do not print the model name) | Read-only in detached worktrees; posted `🤖` thread replies, resolved verified threads, and posted follow-up reviews | [Round 1 `REQUEST_CHANGES`](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/1#pullrequestreview-6320015430) (`17ae3ad`) and [Round 2 `APPROVED`](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/1#pullrequestreview-6320076952) (`7050237`) |
+
+### How one review-and-fix round ran
+
+The fixer and reviewer did not message each other directly. Instead, the coordinator polled PR #1 every three minutes and relayed `$TMPDIR` handoff files (`fix-N.md` then `round-N.md`). Before waking the reviewer, the coordinator checked linear commit lineage on pushed commits: a test-only RED commit, unchanged test files in its direct GREEN child, and a provenance line in the commit body.
+
+**One review-and-fix round on PR #1 (agent and GitHub interaction level):**
+
+```mermaid
+sequenceDiagram
+  participant coord as Coordinator (omp)
+  participant fixer as Fixer (omp, Claude Opus 5.5)
+  participant gh as PR #1 branch and threads
+  participant rev as Reviewer (agy, cross-vendor)
+
+  coord->>fixer: Dispatch findings and gap addendum (fix-N scope)
+  fixer->>gh: Push test-only RED commit and direct GREEN child
+  fixer->>gh: Post robot-prefixed thread reply with commits and output
+  fixer->>coord: Write handoff fix-N.md and .done marker
+  coord->>gh: Check linear RED/GREEN lineage and unchanged tests
+  coord->>rev: Relay verified head SHA and fix-N.md
+  rev->>gh: Fetch head into fresh detached worktree
+  rev->>rev: Run head checks, adversarial probes, and revert-GREEN sensor checks
+  rev->>gh: Reply with Where this came from and Guard now; resolve verified threads
+  rev->>gh: Post REQUEST_CHANGES or APPROVED review
+  rev->>coord: Write handoff round-N.md and .done marker
+```
+
+Not shown: the initial read-only review before the fixer existed, the babysitter's three polls, and the swap after the first reviewer hit its usage limit (about two hours to retry, reported). The diagram also omits the denylist removal (`3d817a6`–`efe66f0`), the rebase merge onto `coding-challenge-4/last_minute`, and the unmerged `address-proposer` experiment on [PR #2](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/2).
+
+### Gap tracing, PR threads, and verification
+
+Several rules from Thomas's earlier chat sessions had not yet entered `AGENTS.md` or automated checks. Those rules covered abstain-first in the optional address extension, no fast-changing counts in index docs, and stating open configuration bounds in ADRs and the README. So Thomas added [pr1-gap-tracing.md](ai-briefs/pr1-gap-tracing.md). That addendum asked the fixer and reviewer to pair each finding with a class-level guard, sensor, or written rule where practical. Thomas could also start a PR comment with `gap:` for the coordinator to route. Findings that depended on external parser limits or baseline cleanup (`da1fcf8`, `c6e0cc7`, and `bb check:docstring-args`) ended as documented limits or proposed checks rather than new gates.
+
+The class-level guards added in PR #1 now live in the repository. Metamorphic address tests check part orders, case, Unicode Normalization Form C (NFC) versus Unicode Normalization Form D (NFD) spelling, and missing-comma rewrites of the recorded abstaining seed addresses (`b501f4e`, `4b44703`, `8cbf7ce`, `294413a`, `653785b`, `9c85879`). The abstain-first rule now lives in [AGENTS.md](../AGENTS.md) (`314d704`). Index docs now have both `bb check:index-counts` (`7d3b31a`) and a written rule (`f154f28`), while [ADR 0011](decisions/0011-floor-capacity-at-the-booking-boundary.md) and [README.md](../README.md) state the signed 32-bit capacity exponent limit (`da1fcf8`).
+
+In the PR #1 threads it answered, the replacement reviewer added two lines: `Where this came from:` (linking the originating commit, test, ADR, or brief section) and `Guard now:` (naming the sensor commit or proposed check). For the five round-1/2 RED/GREEN pairs and the three round-3 guards, the reviewer reverted only the GREEN source files in its detached worktree, checked whether the matching sensor failed, and restored the worktree. Still, one change failed that check: reverting the Python fallback edit in `ec82948` left `bb test:address` green (`0` failures). The fixer then added a dedicated fallback guard in `9c85879`, which failed `64` of `875` assertions when reverted in Round 2 (observed on PR #1).
+
+After the initial review, agent replies, follow-up reviews, and the denylist comment on PR #1 began with `🤖` so Thomas and `@gracephan-vn` could tell an agent wrote them while the author was away. Key threads stay readable on GitHub: [Thread 1 (districts and unknown tagged districts)](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/1#discussion_r4904073689) and its [round 3 follow-up](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/1#discussion_r4904289802), [Thread 2 (uppercase and NFD tags)](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/1#discussion_r4904073882), and [Thread 7 (mixed punctuation and `tag-start`)](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/1#discussion_r4904248924) through its [resolution](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/1#discussion_r4904304288). Where a decision touched Grace's intent (such as `da1fcf8` or `0bf7c8d`), the agent took the conservative reading and marked it for `@gracephan-vn` to confirm. Thomas and `@gracephan-vn` also agreed that this greenfield repository holds no private data. So the coordinator removed the external private denylist requirement test-first (`3d817a6` to `f877cb8`, docs `efe66f0`, [PR #1 comment `7673638849`](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/1#issuecomment-7673638849)) before Thomas rebase-merged PR #1 at `efe66f0`.
+
+Independent reruns checked the result across three separate roles in fresh detached worktrees. The first reviewer replayed the 13 RED/GREEN pairs in Grace's initial 43 commits and ran the nine requested head checks at `931d878` (observed on PR #1). In Round 2 at `7050237`, the replacement reviewer observed the nine requested head checks pass ([Round 2 `APPROVED`](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/1#pullrequestreview-6320076952)): `bb check:engine` (`60` tests, `1,148` assertions, `0` lint warnings), `bb test:worked-examples` (`19/19` blocks, `22` orders), `bb test:address` (`13` tests, `875` assertions), `bb test:http` (`11` tests, `117` assertions), `bb check:docs`, `bb check:index-counts`, and `bb check:public-safe-generic`. On the same head, `bb bench:load --with-oracle` processed `1,000,000` orders in `10.84 s` with engine and oracle SHA-256 `320e51cf545064a5dffeca3ee675c464a0993f5bda454452ba33aecde0d613a4`. After approval, the coordinator also reran the blocker inputs, `bb check:engine` (`60` tests, `1,148` assertions), and `bb bench:load --with-oracle` (matching `320e51cf…`) in a fresh worktree (reported in coordinator recap).
+
+### Mistakes in the review loop and how each was found
+
+1. **Incomplete shutdown of background watchers.** The coordinator's first stop of the babysitter and two watcher scripts missed running processes. The mistake surfaced when a watcher fired on the coordinator's own push (reported in coordinator recap).
+2. **Deleted PR branch recreated after merge.** A coordinator push after PR #1 merged recreated the deleted `coding-challenge-4/review-corrections` branch. Seeing `"new branch"` in the push output caught the mistake; the coordinator moved the commit to `coding-challenge-4/last_minute` and deleted the branch again (reported in coordinator recap).
+3. **Shared blind spot in `tag-start` and its sensor, plus an untested Python fallback guard.** In fix round 1, `tag-start` (`1187ba1`) and its `comma-drops` sensor (`8cbf7ce`) omitted attached-digit tags (`Q7`, `P2`) and brief prefixes such as town (TX), commune (`Xã`), and township (`Thị trấn`). Meanwhile, the Python fallback change (`ec82948`) had no test input that reached Python. Adversarial probes (`Hẻm 4 Q7, Hà Nội, P. Hàng Đào` and `Hẻm 4 TX. Hội An, Đà Nẵng, P. Thạch Thang`) and revert-GREEN checks by the replacement reviewer caught both gaps in Round 1 (observed on [PR #1 Round 1](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/1#pullrequestreview-6320015430)). Round 3 closed both gaps (`294413a`–`9c85879`).
+4. **Leftover denylist sentence in `reproduce.md`.** After `efe66f0` removed the external private denylist requirement, one controls-table sentence in [reproduce.md](reproduce.md) still said the full scan required an external denylist. A grep after the rebase caught the leftover sentence, fixed in `dba1724` (observed in Git).
+5. **Pre-merge SHAs left on the address-proposer branch.** Branch `coding-challenge-4/address-proposer` initially branched from pre-merge `7050237`, so GitHub's compare page showed duplicate commits and conflicts after PR #1's rebase merge. Thomas spotted the compare page. The fixer then replayed the eight commits (`7a8feca`–`631ea78`) onto `coding-challenge-4/last_minute` with zero conflicts (`git merge-tree` exit `0`, reported in the proposer handoff).
+6. **Labelling bug in the first held-out address set (seed 7).** In the address-proposer experiment, the first held-out run (seed 7) reported 56 wrong confident answers. Forty-eight came from the agent's own negative-generator bug (repeating the address's own ward as a conflict), and 8 were a real miss on English `District 1`. So the agent added English administrative labels (`fca94e5`), retired seed 7 because it had shaped the fix, and reported only the untouched seed 2027 run (observed in commit `fca94e5` and reported in the proposer handoff).
+
+### Frozen address-redesign experiment (PR #2, unmerged)
+
+The PR #1 parser fixes above landed on `coding-challenge-4/last_minute`. By contrast, the address-proposer redesign below did not land: rather than keep patching delimiters one by one, Thomas commissioned an isolated prototype ([address-proposer.md](ai-briefs/address-proposer.md)) on branch `coding-challenge-4/address-proposer` ([PR #2](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/2), commits `7a8feca`–`631ea78`) and left that branch unmerged. Each prototyped proposer (rules, Clojure mentions, Python natural language processing (NLP), hybrid, or a local 1.5B model through `ollama` `qwen2.5:1.5b`) only suggests province, district, and ward. One Clojure verifier then decides `:sure` versus `:not-sure` against `mapping.csv`.
+
+Property generators on that branch found shrunk counterexamples that broke both current parsers through parentheses: `Phú Cường, Bình Dương, Thủ Dầu Một, (Q. Ba Đình)` auto-accepted in `parse-deterministic` on trial 8, and `Phú Cường, (Bình Dương), Thủ Dầu Một, Q. Ba Đình` auto-accepted in `parse-hybrid` on trial 1 (reported in the proposer handoff and commit `ee60291`). The agent then timed each proposer on an untouched synthetic held-out set (seed 2027, built from `mapping.csv`, `n = 880` cases with `550` positives; `ollama` ran on an even `n = 126` slice with `79` positives):
+
+| Proposer | Sample size (`n`) | Positives | Wrong sure | Recall | Not-sure rate | Mean time per call |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mentions (Clojure) | 880 | 550 | 0 | 0.696 | 0.565 | 0.27 ms |
+| Python (`underthesea` + `rapidfuzz`) | 880 | 550 | 0 | 0.502 | 0.686 | 1.45 ms |
+| Hybrid | 880 | 550 | 0 | 0.493 | 0.692 | 0.94 ms |
+| Rules | 880 | 550 | 0 | 0.120 | 0.925 | 0.18 ms |
+| Mentions (same slice as `ollama`) | 126 | 79 | 0 | 0.633 | 0.603 | 0.20 ms |
+| Hybrid (same slice as `ollama`) | 126 | 79 | 0 | 0.456 | 0.714 | 0.86 ms |
+| Local 1.5B model (`ollama` `qwen2.5:1.5b`) | 126 | 79 | 0 | 0.051 | 0.968 | 203 ms |
+
+That said, the zero wrong-confident-answer counts apply only to the tested seed-2027 synthetic held-out set (`n = 880`, and `n = 126` for the local model) and the 42-case panel (`24` sure, `0` wrong). These tested samples are not a universal safety guarantee across unseen real-world spellings, typos, or inputs outside `mapping.csv` and the generator's vocabulary.
+
+Thomas froze the submission architecture and left [PR #2](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/2) open and unmerged as a record. None of the verifier or proposer code runs in `coding-challenge-4/last_minute`. Adding a new moving part introduces failure modes and operational burden late in the challenge, while the judged `./run.sh` path stays untouched (SHA-256 `320e51cf…`).
+
 ## Review corrections while the author was away
 
 The pull request review found address inputs that both parsers auto-accepted although the same tokens abstained in another order, case or punctuation. An agent (Claude Opus 5.5) working for the reviewer, @tw-thomas-hoang, wrote these pairs while the author, @gracephan-vn, was away. Each pair adds a metamorphic sensor next to its regression: a rewrite of an abstaining address must never return `:auto`.

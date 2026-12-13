@@ -45,7 +45,7 @@ The [rubric evidence map](docs/rubric-evidence-map.md) links each public criteri
 | Launcher and worked examples (§§2.7 and 3.1) | [Launcher](run.sh), [public examples](../examples/worked-examples.json) and the command in [Run the submission](#run-the-submission). |
 | Backward compatibility, full hub, duplicate order and indirect route (§3.1) | [Dispatch and route tests](test/last_minute/coding_challenge_4/routes_dispatch_and_compat_test.clj) cover both backward compatibility rules, exact hub fill and slip, quoted and rejected replay, and the shorter indirect route. The [CLI suite](test/last_minute/coding_challenge_4/cli_and_flush_test.clj) also checks a replacement road threshold through the launcher. |
 | Diagram, merger and scale (§3.1) | [Architecture diagram](#system-architecture-one-repository-two-kinds-of-entry-point) and [merger and scale answer](#how-the-engine-handles-merger-dates-and-scale). |
-| AI use and checks (§§3.1–3.2) | [Agent instructions](AGENTS.md), [task briefs](docs/ai-briefs/README.md) and the [AI collaboration record](docs/working-with-ai.md#graces-requirements-and-correctness-review) with mistakes, verification and test-first commits. |
+| AI use and checks (§§3.1–3.2) | [Agent instructions](AGENTS.md), [task briefs](docs/ai-briefs/README.md), [the PR review loop](docs/working-with-ai.md#the-pr-review-loop-2026-12-13), [Grace's requirements review](docs/working-with-ai.md#graces-requirements-and-correctness-review), and the [submission revision map](docs/submission-revision-map.md). |
 | Million-order budget (§2.8) | [Benchmark commands and revision-specific results](docs/reproduce.md#candidate-verification) and [documented limits](#documented-contract-and-demo-limitations). |
 
 ## System architecture: one repository, two kinds of entry point
@@ -184,7 +184,7 @@ In the extension demos, `ext.vehicle-fit/truck-class-for-weight` classifies `:li
 
 Thomas coordinated the rebuild through `omp` and `herdr`, giving each agent named files and keeping repository-level rules in [the repository agent guide](AGENTS.md) and scrubbed task briefs in [docs/ai-briefs/README.md](docs/ai-briefs/README.md). Agents prototyped measurable choices in `$TMPDIR`, drafted ADRs and experiment records, ran Babashka verification scripts, and rebuilt the engine test-first slice by slice. Thomas made every product, policy, and taste decision, reviewed drafts, and approved what entered the repository.
 
-The team checked AI output with `clj-kondo` clock-purity lint, Malli-instrumented tests, byte-identical parity against an independent Python oracle on 1,000,000 orders, Babashka link and publication-safety checks, and read-only reviews by a different vendor's model. See [Working with AI](docs/working-with-ai.md) for Thomas's rebuild workflow and Grace's follow-up verification.
+The team checked AI output with `clj-kondo` clock-purity lint, Malli-instrumented tests, byte-identical parity against an independent Python oracle on 1,000,000 orders, Babashka link and publication-safety checks, and read-only reviews by a different vendor's model. See [Working with AI](docs/working-with-ai.md) for Thomas's rebuild workflow, [The PR review loop (2026-12-13)](docs/working-with-ai.md#the-pr-review-loop-2026-12-13) for the landed PR #1 review and test-first fixes alongside the unmerged address-proposer experiment, and the [submission revision map](docs/submission-revision-map.md) for how historical review SHAs map to reachable branch commits.
 
 ## Further documentation
 
