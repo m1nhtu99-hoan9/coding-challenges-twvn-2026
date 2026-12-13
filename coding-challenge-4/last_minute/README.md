@@ -34,7 +34,7 @@ wc -l < "$load_run/quotes.jsonl"
 shasum -a 256 "$load_run/quotes.jsonl"
 ```
 
-Expect `1000000` output lines and the SHA-256 shown above. In a clean checkout of `2d2565f` with the pinned tools and dependencies cached, setup built a fresh JAR in 5.97 seconds. The separate run on decompressed input took 10.90 seconds. See [candidate verification](docs/reproduce.md#candidate-verification) for the later benchmark and its timing boundary.
+Expect `1000000` output lines and the SHA-256 shown above. In the revision originally recorded as `2d2565f` (reachable as `b566443`) with the pinned tools and dependencies cached, setup built a fresh JAR in 5.97 seconds. The separate run on decompressed input took 10.90 seconds. See [candidate verification](docs/reproduce.md#candidate-verification) for the submission run and its timing boundary.
 
 ## Submission requirements and evidence
 
@@ -174,7 +174,7 @@ A shortest route longer than signed 64-bit kilometres fails at quote time, even 
 
 The order reader keeps Jackson’s default length ceiling for decoded strings as a per-value allocation guard. The reader has already buffered the input line when that ceiling applies. The replay store also retains each distinct order ID and its first quote for the run. Raising the string ceiling would allow larger individual allocations and leave cumulative replay memory unbounded. See the [stream reader](src/last_minute/coding_challenge_4/shell/stream.clj) and [ADR 0006](docs/decisions/0006-one-writer-and-ordered-output.md).
 
-A temporary probe on `9e481ab` reported that a 21-million-character ASCII order ID stopped the run before either that quote or the following quote. This is a limitation of the one-quote-per-valid-line contract in [§2.7](../README.md#27-input-and-output), which gives no ID length bound. The [public brief’s §3.2](../README.md) separately evaluates first-result storage by ID, line-by-line input and output, one-time data loading and route lookup reuse. The parser ceiling is an implementation boundary.
+A temporary probe originally recorded on `9e481ab` (reachable as `f3a37d4`) reported that a 21-million-character ASCII order ID stopped the run before either that quote or the following quote. This is a limitation of the one-quote-per-valid-line contract in [§2.7](../README.md#27-input-and-output), which gives no ID length bound. The [public brief’s §3.2](../README.md) separately evaluates first-result storage by ID, line-by-line input and output, one-time data loading and route lookup reuse. The parser ceiling is an implementation boundary.
 
 The brief leaves the intended configuration bounds and conflicts between fee-file vehicle or fuel assignments and the written rules open.
 

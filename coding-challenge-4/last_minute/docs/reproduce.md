@@ -1,6 +1,15 @@
 # Reproduce `last_minute` from an empty clone
 
-Run every command from `coding-challenges-twvn-2026/coding-challenge-4/last_minute/` unless a block changes directory. Obtain a full Git clone that includes `coding-challenge-4/data/`, `examples/`, `load/`, and Git history containing commits `8179b68` and `46cb165`. A tarball without Git history cannot run the optional historical replays in Step 5.
+Run every command from `coding-challenges-twvn-2026/coding-challenge-4/last_minute/` unless a block changes directory. Clone the submission branch with its full history. Set `team_fork` to the URL of the team fork before running these commands.
+
+```sh
+git clone --single-branch --branch coding-challenge-4/last_minute "$team_fork" cc4-submission
+cd cc4-submission/coding-challenge-4/last_minute
+git rev-parse HEAD
+git show --stat a13071c d974bd7
+```
+
+The two revisions passed to `git show` identify the test for the numeric-token regression and its implementation. Use the [submission revision map](submission-revision-map.md) to find the reachable revision for an older reference. The clone includes the public `data/`, `examples/` and `load/` folders and historical commits `8179b68` and `46cb165` for the optional replays in Step 5.
 
 ## Step 1: Install prerequisites and build the engine
 
@@ -58,15 +67,19 @@ For release verification, record the exact commit with `git rev-parse HEAD` in a
 
 ### Candidate verification
 
-These are observations from the commands above on specific revisions. See the [documented limits](../README.md#documented-contract-and-demo-limitations) before using replacement data.
+Each row identifies the revision tested or its reachable counterpart on the submission branch. The [revision map](submission-revision-map.md) links the original and integrated SHAs. See the [documented limits](../README.md#documented-contract-and-demo-limitations) before using replacement data.
 
 | Tested revision | Engine checks | Public worked examples | Million-order benchmark |
 | --- | --- | --- | --- |
-| `7b6fa3e` | 42 tests, 367 assertions passed | 19 blocks passed | 10.75 s after setup, matching Python oracle output |
-| `6046b07` | 44 tests, 377 assertions passed | 19 blocks, 22 orders passed | 10.87 s including decompression and excluding setup. Both implementations emitted 1,000,000 lines and matched the canonical SHA-256 above |
-| `ac01447` | 48 tests, 430 assertions passed | 19 blocks, 22 orders passed | 11.25 s including decompression and excluding setup. Both implementations emitted 1,000,000 lines with byte-identical output and the canonical SHA-256 above |
+| `a35ab06` (recorded on `7b6fa3e`) | 42 tests, 367 assertions passed | 19 blocks passed | 10.75 s after setup, matching Python oracle output |
+| `6eaa437` (recorded on `6046b07`) | 44 tests, 377 assertions passed | 19 blocks, 22 orders passed | 10.87 s including decompression and excluding setup. Both implementations emitted 1,000,000 lines and matched the canonical SHA-256 above |
+| `5d550a0` (recorded on `ac01447`) | 48 tests, 430 assertions passed | 19 blocks, 22 orders passed | 11.25 s including decompression and excluding setup. Both implementations emitted 1,000,000 lines with byte-identical output and the canonical SHA-256 above |
+| `dba172497deb6daaf23da7ae007498b34fe7e7e6` | 60 tests, 1,148 assertions passed | 19 blocks, 22 orders passed | 11.11 s including decompression and excluding setup. The engine and oracle matched the canonical digest across 1,000,000 lines. |
+| `08466b1ac85dfc6d6cca49c0d99c6a0ecb7ada7d` | 61 tests, 1,153 assertions passed. Lint reported zero warnings and errors. | 19 blocks, 22 orders passed | 11.02 s including decompression and excluding setup. The engine and oracle matched the canonical digest across 1,000,000 lines. |
 
-The [README setup example](../README.md#run-the-submission) records a separate `2d2565f` observation using decompressed input. The fresh `ac01447` export built its JAR in 5.78 s with tools and dependencies cached. The same export passed the documentation check, the 12 check-script fixtures, the HTTP suite (10 tests, 112 assertions) and the hybrid address suite (3 tests, 18 assertions). The map-dependent suite was outside this rerun.
+The [README setup example](../README.md#run-the-submission) describes a separate run on `2d2565f` (reachable as `b566443`) using decompressed input. The fresh export of the original `ac01447` revision (reachable as `5d550a0`) built its JAR in 5.78 s with tools and dependencies cached. The same export passed the documentation check, the 12 check-script fixtures, the HTTP suite (10 tests, 112 assertions) and the hybrid address suite (3 tests, 18 assertions). The map-dependent suite was outside this rerun.
+
+On the fresh clone of `08466b1`, the HTTP suite passed 11 tests and 117 assertions, the routing suite passed 4 tests and 243 assertions, and the hybrid address suite passed 14 tests and 879 assertions. The 12 check-script fixtures passed. The national OSM extract and both cached city slices matched their pinned SHA-256 values. The HTTP race, live routing demo, promise tuning and five-act story completed. The [42-case address panel](extensions/address-nlp.md#evaluation-on-labelled-addresses) matched the integrated branch's counts. The subsequent evidence update changes documentation only.
 
 ## Step 4: Verify each current extension
 
