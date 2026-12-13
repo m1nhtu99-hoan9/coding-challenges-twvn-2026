@@ -1,7 +1,8 @@
 (ns last-minute.coding-challenge-4.ext-address-nlp-python-test
   "Integration tests for the libpython-clj Vietnamese address fallback (underthesea + rapidfuzz).
   Run via `mise exec -- bb test:address` (uses the isolated :ext-address-nlp-test alias)."
-  (:require [clojure.string :as str]
+  (:require [clojure.data.csv :as csv]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
             [last-minute.coding-challenge-4.ext.address-nlp :as anlp]
             [last-minute.coding-challenge-4.ext.address-nlp-python :as py-anlp])
@@ -64,6 +65,23 @@
   {:upper #(.toUpperCase ^String % Locale/ROOT)
    :lower #(.toLowerCase ^String % Locale/ROOT)
    :nfd #(Normalizer/normalize ^String % Normalizer$Form/NFD)})
+
+(deftest hybrid-post-merger-wards-respect-explicit-source-districts
+  (doseq [raw (reorderings "Q.1, TP.HCM, P. Tân Hưng")]
+    (testing raw
+      (is (= :fallback (:route (py-anlp/parse-hybrid gaz raw))))))
+  (is (= :auto (:route (py-anlp/parse-hybrid gaz "Q.7, TP.HCM, P. Tân Hưng"))))
+  (let [[header & data] (csv/read-csv (slurp "../data/mapping.csv"))
+        rows (map #(zipmap (map keyword header) %) data)
+        wards (group-by (juxt :new_province :new_ward) rows)
+        districts (distinct (map :old_district rows))]
+    (doseq [[[province ward] sources] wards
+            :let [source-districts (set (map :old_district sources))
+                  district (first (remove source-districts districts))
+                  tagged (if (str/starts-with? district "Quận ") district (str "Quận " district))]
+            raw (reorderings (str tagged ", Tỉnh " province ", P. " ward))]
+      (testing raw
+        (is (= :fallback (:route (py-anlp/parse-hybrid gaz raw))))))))
 
 (deftest hybrid-preserves-district-ward-conflict-as-an-abstention
   (let [result (py-anlp/parse-hybrid gaz "P. Ben Nghe, Q.7, TP.HCM")]

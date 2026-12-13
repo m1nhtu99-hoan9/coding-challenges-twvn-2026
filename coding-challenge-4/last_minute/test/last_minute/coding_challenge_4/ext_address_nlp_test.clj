@@ -1,7 +1,8 @@
 (ns last-minute.coding-challenge-4.ext-address-nlp-test
   "Unit tests for the deterministic Vietnamese address gazetteer, prefix-preserving
   disambiguation, ward-point attachment, and PII redaction (no house or phone numbers logged)."
-  (:require [clojure.string :as str]
+  (:require [clojure.data.csv :as csv]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [last-minute.coding-challenge-4.ext.address-nlp :as anlp])
   (:import [java.text Normalizer Normalizer$Form]
@@ -54,6 +55,23 @@
   {:upper #(.toUpperCase ^String % Locale/ROOT)
    :lower #(.toLowerCase ^String % Locale/ROOT)
    :nfd #(Normalizer/normalize ^String % Normalizer$Form/NFD)})
+
+(deftest post-merger-wards-respect-explicit-source-districts
+  (doseq [raw (reorderings "Q.1, TP.HCM, P. Tân Hưng")]
+    (testing raw
+      (is (= :fallback (:route (anlp/parse-deterministic gaz raw))))))
+  (is (= :auto (:route (anlp/parse-deterministic gaz "Q.7, TP.HCM, P. Tân Hưng"))))
+  (let [[header & data] (csv/read-csv (slurp "../data/mapping.csv"))
+        rows (map #(zipmap (map keyword header) %) data)
+        wards (group-by (juxt :new_province :new_ward) rows)
+        districts (distinct (map :old_district rows))]
+    (doseq [[[province ward] sources] wards
+            :let [source-districts (set (map :old_district sources))
+                  district (first (remove source-districts districts))
+                  tagged (if (str/starts-with? district "Quận ") district (str "Quận " district))]
+            raw (reorderings (str tagged ", Tỉnh " province ", P. " ward))]
+      (testing raw
+        (is (= :fallback (:route (anlp/parse-deterministic gaz raw))))))))
 
 (deftest mapped-old-ward-retains-its-district
   ;; The public mapping places Bến Nghé in District 1 and maps it to Sài Gòn.
