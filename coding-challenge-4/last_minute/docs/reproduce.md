@@ -21,10 +21,9 @@ Why these tools are pinned in [mise.toml](../mise.toml):
 - `clj-kondo` `2026.10.26` enforces the clock-free purity hook in `core.*`.
 - `uv` `0.12.21` and Python `3.14.7` support the optional OpenStreetMap (OSM) city slicer and the isolated `libpython-clj` natural language processing (NLP) address extension. Running `./run.sh --setup-only` invokes `mise install`, so all six pinned tools install together even if you run only the judged engine.
 
-Run the one-time setup from `coding-challenge-4/last_minute/`:
+Run the one-time setup:
 
 ```bash
-cd coding-challenge-4/last_minute
 mise install
 ./run.sh --setup-only
 ```
@@ -166,7 +165,7 @@ mise exec -- bb check:engine last-minute.coding-challenge-4.normalize-test
 mise exec -- bash -c 'cd dev/spikes/domain-values-catch-unit-mixup && clojure -M -m threeway.live-change ../../../../data && CC4_DATA=../../../../data clojure -M:test -e "(require (quote threeway.live-cap-test) (quote [clojure.test :as t])) (let [r (t/run-tests (quote threeway.live-cap-test))] (System/exit (if (zero? (+ (:fail r) (:error r))) 0 1)))"'
 ```
 
-Expect `normalize-test` to pass `3` tests and `51` assertions (`0` failures, `0` errors). In `threeway.live-change`, plain maps return `37000` for the wrong-unit probe while checked records raise an `AssertionError`; `threeway.live-cap-test` expects `2250` before the cap date and `1350` after it (`Ran 3 tests containing 6 assertions. 0 failures, 0 errors.`). Warm runs take about `5` to `10` seconds.
+Expect `normalize-test` to pass `4` tests and `73` assertions (`0` failures, `0` errors). In `threeway.live-change`, plain maps return `37000` for the wrong-unit probe while checked records raise an `AssertionError`; `threeway.live-cap-test` expects `2250` before the cap date and `1350` after it (`Ran 3 tests containing 6 assertions. 0 failures, 0 errors.`). Warm runs take about `5` to `10` seconds.
 
 ### Historical HTTP interrogation and stack comparison (commit `46cb165`)
 
