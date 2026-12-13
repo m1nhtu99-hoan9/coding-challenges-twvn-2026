@@ -130,7 +130,7 @@ Thomas separated writing from judging by putting the fixer and the reviewers on 
 - [pr1-gap-tracing.md](ai-briefs/pr1-gap-tracing.md): separate coordinator addendum asking the fixer and reviewer to trace each finding's provenance and add or propose a class-level guard or sensor.
 - [pr1-reviewer-2.md](ai-briefs/pr1-reviewer-2.md): takeover review brief after the first reviewer hit its usage limit, adding adversarial probes, revert-GREEN sensor checks, and disambiguation of ambiguous claims.
 - [address-proposer.md](ai-briefs/address-proposer.md): separate-branch architecture experiment comparing address proposers behind a single Clojure verifier (frozen and unmerged).
-- [final-fix.md](ai-briefs/final-fix.md): follow-up task after `359029a` for a post-merger ward and explicit district conflict plus a final validation pass on [reproduce.md](reproduce.md); the fix is still running, and reachable RED/GREEN commits and observed rerun numbers await the verified fixer handoff.
+- [final-fix.md](ai-briefs/final-fix.md): follow-up task after `359029a` for a post-merger district conflict and a validation pass on [reproduce.md](reproduce.md). OpenAI Codex completed the work in `1f90478`, `1762652`, and `252b01e`, recording its own name in the commit bodies instead of the brief's Claude Opus 5.5 template.
 
 | Role | Tooling and model provenance | Permissions and scope | Primary outputs |
 | --- | --- | --- | --- |
@@ -188,6 +188,24 @@ Independent reruns checked the result across three separate roles in fresh detac
 4. **Leftover denylist sentence in `reproduce.md`.** After `efe66f0` removed the external private denylist requirement, one controls-table sentence in [reproduce.md](reproduce.md) still said the full scan required an external denylist. A grep after the rebase caught the leftover sentence, fixed in `dba1724` (observed in Git).
 5. **Pre-merge SHAs left on the address-proposer branch.** Branch `coding-challenge-4/address-proposer` initially branched from pre-merge `7050237`, so GitHub's compare page showed duplicate commits and conflicts after PR #1's rebase merge. Thomas spotted the compare page. The fixer then replayed the eight commits (`7a8feca`–`631ea78`) onto `coding-challenge-4/last_minute` with zero conflicts (`git merge-tree` exit `0`, reported in the proposer handoff).
 6. **Labelling bug in the first held-out address set (seed 7).** In the address-proposer experiment, the first held-out run (seed 7) reported 56 wrong confident answers. Forty-eight came from the agent's own negative-generator bug (repeating the address's own ward as a conflict), and 8 were a real miss on English `District 1`. So the agent added English administrative labels (`fca94e5`), retired seed 7 because it had shaped the fix, and reported only the untouched seed 2027 run (observed in commit `fca94e5` and reported in the proposer handoff).
+
+### Final post-merger district fix and reproduction pass (2026-12-13)
+
+After `359029a`, Grace reported that `Q.1, TP.HCM, P. Tân Hưng` auto-accepted in both parser modes even though `../data/mapping.csv` forms Tân Hưng from Quận 7's old wards rather than Quận 1. OpenAI Codex completed [final-fix.md](ai-briefs/final-fix.md) in three commits (`1f90478`, `1762652`, `252b01e`) on top of `471e0af`. The saved brief's provenance template named Claude Opus 5.5, so the agent recorded OpenAI Codex in the commit bodies instead to keep provenance truthful.
+
+In `1f90478` (RED), OpenAI Codex added tests for all six part orders of the conflicting `Q.1` address, a generated conflicting tagged district for every new ward in `mapping.csv`, and the consistent `Q.7` control. The failing run reported `6` failures in deterministic mode (`15` tests, `799` assertions) and `6` failures in hybrid mode (`15` tests, `946` assertions), each expecting `:fallback` and getting `:auto`.
+
+In `1762652` (GREEN), the fix indexed the source districts of mapped new wards and abstained on explicit conflicts (`:district-ward-conflict`), tracing the originating gap to `3cee51e` (the ward-only branch and no-district collision test). Passing runs reported `62` tests and `1,220` assertions in `bb check:engine` (`0` lint warnings) and `15` tests and `946` assertions in `bb test:address`. In `252b01e` (docs), the agent removed the duplicate relative `cd` in [reproduce.md](reproduce.md) Step 1 and updated the focused normalisation count from 3 tests / 51 assertions to 4 tests / 73 assertions (observed). The same commit documented the district-conflict rule in [address-nlp.md](extensions/address-nlp.md).
+
+Observed in the fixer handoff at `359029a` versus `252b01e` across both parser modes:
+
+| Input | Deterministic before and after | Hybrid before and after |
+| --- | --- | --- |
+| `Q.1, TP.HCM, P. Tân Hưng` | `:auto` (`:post-merger-2level`) to `:fallback` (`:district-ward-conflict`) | `:auto` (`:post-merger-2level`) to `:fallback` (`:district-ward-conflict`) |
+| `P. Tân Hưng, TP.HCM, Q.1` | `:fallback` (`:old-ward-unmatched`) to `:fallback` (`:district-ward-conflict`) | `:fallback` (`:py-partial`) to `:fallback` (`:district-ward-conflict`) |
+| `Q.7, TP.HCM, P. Tân Hưng` | stays `:auto` (`:post-merger-2level`) | stays `:auto` (`:post-merger-2level`) |
+
+At `252b01e`, the fixer handoff reported passing gates across the baseline and extension suites. Baseline runs passed `bb check:engine` (`62` tests, `1,220` assertions, `0` lint warnings), `bb test:worked-examples` (`19/19` blocks, `22` orders), and `bb bench:load --with-oracle` (`1,000,000` lines in `10.90 s`, engine and oracle SHA-256 `320e51cf545064a5dffeca3ee675c464a0993f5bda454452ba33aecde0d613a4`). Extension runs passed `bb test:address` (`15` tests, `946` assertions), `bb ext:address-eval` unchanged (`34/42` deterministic `33/33` precision; `39/42` hybrid `34/34` precision), `bb test:http` (`11` tests, `117` assertions), and `bb test:routing` (`4` tests, `243` assertions). Script and doc checks passed `bb test:checks` (`12/12`), `bb check:docs`, `bb check:index-counts`, and `bb check:public-safe` (`0` hits).
 
 ### Frozen address-redesign experiment (PR #2, unmerged)
 
