@@ -619,64 +619,120 @@
   (when server
     (.stop server)))
 
+(defn- demo-post [base path body]
+  (-> (HttpRequest/newBuilder (URI/create (str base path)))
+      (.timeout (Duration/ofSeconds 5))
+      (.header "Content-Type" "application/json")
+      (.POST (HttpRequest$BodyPublishers/ofString (json/write-value-as-string body)))
+      (.build)))
+
+(defn- race-shops! [send! base slot weight-g shop-count]
+  (with-open [pool (Executors/newVirtualThreadPerTaskExecutor)]
+    (let [start (CountDownLatch. 1)
+          submit (fn [i]
+                   (let [shop (str "shop-" i)
+                         req (demo-post base "/holds" (assoc slot :account_id shop
+                                                            :hold_id (str "demo-race-" i)
+                                                            :weight_g weight-g))]
+                     (.submit pool ^Callable
+                              (fn []
+                                (.await start)
+                                (assoc (send! req) :account_id shop)))))
+          tasks (try (mapv submit (range shop-count))
+                     (finally (.countDown start)))]
+      (mapv #(.get ^Future %) tasks))))
+
+(defn- print-race! [shops winner]
+  (let [first-start (apply min-key :start-ns shops)
+        first-finish (apply min-key :end-ns shops)
+        origin (:start-ns first-start)
+        span (- (apply max (map :end-ns shops)) origin)
+        column (fn [t] (quot (* 24 (- t origin)) span))
+        overlap (- (:end-ns first-finish) (apply max (map :start-ns shops)))]
+    (println "POST /holds | client request windows (microseconds from first start)")
+    (doseq [[label {:keys [account_id status start-ns end-ns] :as shop}]
+            [["First start" first-start] ["First finish" first-finish] ["Winner" winner]]
+            :when shop]
+      (let [left (column start-ns)
+            width (max 1 (- (column end-ns) left))
+            bar (str (.repeat " " (int left)) (.repeat "=" (int width)))]
+        (println (format "  %-12s %-7s HTTP %d [%-24s] %6d .. %6d"
+                         label account_id status bar
+                         (quot (- start-ns origin) 1000) (quot (- end-ns origin) 1000)))))
+    (println (if (pos? overlap)
+               (format "All %d client requests overlapped for %.3f ms." (count shops) (/ overlap 1e6))
+               "No interval covered all client requests.")
+             "Not shown: server commit order.")
+    (let [outcomes (for [{:keys [status body]} shops]
+                     [status (or (:status body) (:error body))])]
+      (doseq [[[code reason] n] (sort (frequencies outcomes))]
+        (println (format "  %2d x HTTP %d %s" n code reason))))))
+
+(defn- print-capacity! [phase {:keys [remaining_g active_held_g confirmed_g effective_capacity_g]}]
+  (println (format "  %-14s %10d %10d %10d %10d" phase remaining_g active_held_g
+                   confirmed_g effective_capacity_g)))
+
 (defn run-demo!
-  "Loads baseline rules from `data-dir`, starts a loopback Jetty 12 server on an ephemeral
-  port, runs a 16-shop concurrent last-room race against the first motorbike hub/day in
-  `rules`, books the first winning hold, queries `/hub-state`, prints the observed summary
-  to stdout, and stops the server in `finally`. Prints counts only; does not assert."
+  "Races 16 shops for the last motorbike slot on a fresh loopback Jetty server.
+  Prints client timings and hub snapshots, then returns the HTTP evidence for REPL
+  inspection. Only a unique winning hold is booked. Stops the server before returning."
   [data-dir]
   (let [rules (data/load-rules data-dir)
-        first-board (first (:boards (:capacity-index rules)))
-        demo-day (str (:effective-from first-board))
-        [demo-hub demo-cap] (first (:motorbike-g first-board))
-        srv (start-server! rules {:port 0})
-        base (str "http://127.0.0.1:" (:port srv))
+        board (first (:boards (:capacity-index rules)))
+        [hub weight-g] (first (:motorbike-g board))
+        day (str (:effective-from board))
+        slot {:vehicle "motorbike" :hub hub :day day}
+        shop-count 16
         mapper (json/object-mapper {:decode-key-fn true})
-        client (-> (HttpClient/newBuilder)
-                   (.version HttpClient$Version/HTTP_1_1)
-                   (.connectTimeout (Duration/ofSeconds 5))
-                   (.build))
-        post! (fn [path m]
-                (let [req (-> (HttpRequest/newBuilder (URI/create (str base path)))
-                              (.timeout (Duration/ofSeconds 5))
-                              (.header "Content-Type" "application/json")
-                              (.POST (HttpRequest$BodyPublishers/ofString (json/write-value-as-string m)))
-                              (.build))
-                      ^HttpResponse resp (.send client req (HttpResponse$BodyHandlers/ofString))]
-                  {:status (.statusCode resp)
-                   :body (json/read-value (.body resp) mapper)}))]
+        srv (start-server! rules {:port 0})]
     (try
-      (let [latch (CountDownLatch. 1)
-            pool (Executors/newVirtualThreadPerTaskExecutor)
-            futs (mapv (fn [i]
-                         (.submit pool ^Callable
-                                  (fn []
-                                    (.await latch)
-                                    (post! "/holds"
-                                           {:hold_id (str "demo-race-" i)
-                                            :account_id (str "shop-" i)
-                                            :vehicle "motorbike"
-                                            :hub demo-hub
-                                            :day demo-day
-                                            :weight_g demo-cap}))))
-                       (range 16))
-            _ (.countDown latch)
-            results (mapv #(.get ^Future %) futs)
-            _ (.shutdown pool)
-            winners (filter #(= 201 (:status %)) results)
-            conflicts (filter #(= 409 (:status %)) results)
-            winner-id (:hold_id (:body (first winners)))
-            book-res (post! "/holds/book" {:hold_id winner-id :vehicle "motorbike"
-                                           :hub demo-hub :day demo-day})
-            state-req (-> (HttpRequest/newBuilder
-                           (URI/create (str base "/hub-state?vehicle=motorbike&hub="
-                                            (java.net.URLEncoder/encode ^String demo-hub "UTF-8")
-                                            "&day=" demo-day)))
-                          (.GET) (.build))
-            state-body (json/read-value (.body (.send client state-req (HttpResponse$BodyHandlers/ofString))) mapper)]
-        (println (format "Jetty 12 capacity-hold last-room race (16 shops x %d g on %s %s): winners=%d conflicts=%d book=%d confirmed_g=%d remaining_g=%d durability=%s"
-                         demo-cap demo-hub demo-day (count winners) (count conflicts) (:status book-res)
-                         (:confirmed_g state-body) (:remaining_g state-body) (:durability state-body))))
+      (with-open [client (-> (HttpClient/newBuilder)
+                            (.version HttpClient$Version/HTTP_1_1)
+                            (.connectTimeout (Duration/ofSeconds 5))
+                            (.build))]
+        (let [base (str "http://127.0.0.1:" (:port srv))
+              send! (fn [^HttpRequest req]
+                      (let [start (System/nanoTime)
+                            ^HttpResponse response (.send client req (HttpResponse$BodyHandlers/ofString))
+                            end (System/nanoTime)]
+                        {:start-ns start :end-ns end :status (.statusCode response)
+                         :body (json/read-value (.body response) mapper)}))
+              state-req (-> (HttpRequest/newBuilder
+                             (URI/create (str base "/hub-state?vehicle=motorbike&hub="
+                                              (java.net.URLEncoder/encode ^String hub "UTF-8")
+                                              "&day=" day)))
+                            (.timeout (Duration/ofSeconds 5))
+                            (.build))
+              snapshot! (fn []
+                          (let [{:keys [status body]} (send! state-req)]
+                            (when-not (= 200 status)
+                              (throw (ex-info "GET /hub-state failed. Check the demo hub and day."
+                                              {:slot slot :status status :body body})))
+                            body))
+              before (snapshot!)]
+          (println (format "Jetty 12 | %s on %s | %d shops each request %d g by motorbike"
+                           hub day shop-count weight-g))
+          (let [shops (race-shops! send! base slot weight-g shop-count)
+                held (snapshot!)
+                winners (filterv #(= 201 (:status %)) shops)
+                winner (when (= 1 (count winners)) (first winners))
+                hold-id (get-in winner [:body :hold_id])
+                book (when hold-id
+                       (send! (demo-post base "/holds/book" (assoc slot :hold_id hold-id))))
+                after (when book (snapshot!))]
+            (print-race! shops winner)
+            (if book
+              (println (format "POST /holds/book | %s (%s) | HTTP %d %s"
+                               (:account_id winner) hold-id (:status book)
+                               (or (get-in book [:body :status]) (get-in book [:body :error]))))
+              (println "Booking skipped: expected one winning hold ID. Check POST /holds."))
+            (println "\nGET /hub-state (grams) |" (:durability before))
+            (println (format "  %-14s %10s %10s %10s %10s"
+                             "Phase" "Remaining" "Held" "Confirmed" "Capacity"))
+            (print-capacity! "Before race" before)
+            (print-capacity! "After holds" held)
+            (when after (print-capacity! "After booking" after))
+            {:shops shops :book book :before before :held held :after after})))
       (finally
         (stop-server! srv)))))
 
