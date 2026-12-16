@@ -5,7 +5,7 @@
 ;;               evaluate each form inside (comment ...) one at a time. The comment
 ;;               block itself evaluates to nil.
 ;; Run time:     under 1 second (calculations over data/ext/promise-policy.json)
-;; Outputs:      recorded against source baseline a283444, scratch uncommitted
+;; Outputs:      recorded against source baseline a283444, committed in bf8b2bd
 
 (ns demo.promises
   (:require [jsonista.core :as json]
@@ -29,7 +29,7 @@
               :slope  "multiplier on free-flow street minutes (base_min * slope + buffer_min)"
               :buffer "fixed handover and parking minutes added to every short urban leg"
               :sla    "Service Level Agreement: late-delivery grace window in minutes and credit in VND"}}
-  ;; => (baseline a283444, scratch uncommitted) {:fn rprom/compute-last-mile-promise, :args [route-res policy city], :input {...}, :output {...}, :glossary {...}}
+  ;; => (baseline a283444, committed in bf8b2bd) {:fn rprom/compute-last-mile-promise, :args [route-res policy city], :input {...}, :output {...}, :glossary {...}}
 
   ;; 2. LOOK AT THE DATA: inspect raw data/ext/promise-policy.json with clojure.core.
   (let [raw    (json/read-value (slurp "data/ext/promise-policy.json")
@@ -43,14 +43,14 @@
      :mults-nondec?      (= mults (vec (sort mults)))
      :mixed-weight-sum   (reduce + 0.0 (map second (:mixed_hub_day_weights raw)))
      :sla                (:sla raw)})
-  ;; => (baseline a283444, scratch uncommitted) {:city-keys [:Hà Nội :Hồ Chí Minh], :control {:slope 1.45, :buffer_min 11.2}, :slopes-positive? true, :buffers-nonneg? true, :mults-nondec? true, :mixed-weight-sum 1.0, :sla {:grace_min 10.0, :credit_vnd 15000}}
+  ;; => (baseline a283444, committed in bf8b2bd) {:city-keys [:Hà Nội :Hồ Chí Minh], :control {:slope 1.45, :buffer_min 11.2}, :slopes-positive? true, :buffers-nonneg? true, :mults-nondec? true, :mixed-weight-sum 1.0, :sla {:grace_min 10.0, :credit_vnd 15000}}
 
   ;; Display the raw city models and the four synthetic traffic regimes.
   (let [raw (json/read-value (slurp "data/ext/promise-policy.json")
                              (json/object-mapper {:decode-key-fn true}))]
     {:city-models (:city_models raw)
      :regimes     (into (sorted-map) (:regimes raw))})
-  ;; => (baseline a283444, scratch uncommitted) {:city-models {:Hà Nội {:slope 2.2, :buffer_min 7.0}, :Hồ Chí Minh {:slope 2.05, :buffer_min 8.1}}, :regimes {:ban_window {:median_mult 1.65, :sigma 0.22, :add_min 11.5}, :normal {:median_mult 1.28, :sigma 0.18, :add_min 2.0}, :rain {:median_mult 1.58, :sigma 0.28, :add_min 5.0}, :rush_hour {:median_mult 1.78, :sigma 0.26, :add_min 3.5}}}
+  ;; => (baseline a283444, committed in bf8b2bd) {:city-models {:Hà Nội {:slope 2.2, :buffer_min 7.0}, :Hồ Chí Minh {:slope 2.05, :buffer_min 8.1}}, :regimes {:ban_window {:median_mult 1.65, :sigma 0.22, :add_min 11.5}, :normal {:median_mult 1.28, :sigma 0.18, :add_min 2.0}, :rain {:median_mult 1.58, :sigma 0.28, :add_min 5.0}, :rush_hour {:median_mult 1.78, :sigma 0.26, :add_min 3.5}}}
 
   ;; 3. PICK ONE ROW: apply the displayed Hà Nội model to a synthetic 6-minute (360,000 ms) urban leg.
   ;; same data, same REPL, now the production function
@@ -62,7 +62,7 @@
                                    [:base-route-min :eta-min :p50-eta-min :p90-eta-min :model-source])
      :pure-multiplier (select-keys (rprom/compute-last-mile-promise leg6 ppol)
                                    [:base-route-min :eta-min :multiplier])})
-  ;; => (baseline a283444, scratch uncommitted) {:hanoi-model {:base-route-min 6.0, :eta-min 20.2, :p50-eta-min 14.6, :p90-eta-min 20.2, :model-source :city-model}, :pure-multiplier {:base-route-min 6.0, :eta-min 12.2, :multiplier 2.04}}
+  ;; => (baseline a283444, committed in bf8b2bd) {:hanoi-model {:base-route-min 6.0, :eta-min 20.2, :p50-eta-min 14.6, :p90-eta-min 20.2, :model-source :city-model}, :pure-multiplier {:base-route-min 6.0, :eta-min 12.2, :multiplier 2.04}}
 
   ;; 4. CHANGE ONE THING: pass an uncalibrated city ("Đà Nẵng") and a rejected street route.
   ;; Prediction: Đà Nẵng falls back to :control (6.0 * 1.45 + 11.2 = 19.9 min); rejected route returns nil.
@@ -71,7 +71,7 @@
     {:danang-control (select-keys (rprom/compute-last-mile-promise leg6 ppol "Đà Nẵng")
                                   [:eta-min :slope :buffer-min :model-source])
      :rejected-route (rprom/compute-last-mile-promise {:status :snap-rejected} ppol "Hà Nội")})
-  ;; => (baseline a283444, scratch uncommitted) {:danang-control {:eta-min 19.9, :slope 1.45, :buffer-min 11.2, :model-source :control}, :rejected-route nil}
+  ;; => (baseline a283444, committed in bf8b2bd) {:danang-control {:eta-min 19.9, :slope 1.45, :buffer-min 11.2, :model-source :control}, :rejected-route nil}
 
   ;; 5. NOT SHOWN: live courier GPS telemetry or nightly delivery-outcome learning (regimes here are synthetic simulations).
   )

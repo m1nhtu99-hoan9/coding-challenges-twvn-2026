@@ -5,7 +5,7 @@
 ;;               evaluate each form inside (comment ...) one at a time. The comment
 ;;               block itself evaluates to nil.
 ;; Run time:     under 3 seconds with a local city .osm.pbf extract
-;; Outputs:      recorded against source baseline a283444, scratch uncommitted
+;; Outputs:      recorded against source baseline a283444, committed in bf8b2bd
 ;;               (with CC4_OSM_PBF pointing at an existing local hanoi-center.osm.pbf)
 
 (ns demo.routing
@@ -30,7 +30,7 @@
    :glossary {:snap          "distance from requested GPS point to the nearest allowed street edge (rejected past 50 m)"
               :vn-truck-ban  "GraphHopper profile that zeroes priority inside the city's ban-zone polygon"
               :ban-zone      "GeoJSON polygon from data/ext/truck-ban-areas.geojson where rush-hour trucks are barred"}}
-  ;; => (baseline a283444, scratch uncommitted) {:fns {gh/select-profile [...], gh/route [...]}, :outputs {...}, :glossary {...}}
+  ;; => (baseline a283444, committed in bf8b2bd) {:fns {gh/select-profile [...], gh/route [...]}, :outputs {...}, :glossary {...}}
 
   ;; 2. LOOK AT THE DATA: read raw data/ext/wards.csv and data/ext/truck-ban-areas.geojson with clojure.core.
   (let [rows  (with-open [r (io/reader "data/ext/wards.csv")] (doall (rest (csv/read-csv r))))
@@ -41,7 +41,7 @@
      :in-ban-zone  (frequencies (map (juxt first #(nth % 8)) rows))
      :ban-polygons (mapv #(select-keys (:properties %) [:city :decision_number :effective_from])
                          (:features geo))})
-  ;; => (baseline a283444, scratch uncommitted) {:ward-count 24, :by-city {"Hà Nội" 12, "Hồ Chí Minh" 12}, :in-ban-zone {["Hà Nội" "true"] 5, ["Hà Nội" "false"] 7, ["Hồ Chí Minh" "true"] 7, ["Hồ Chí Minh" "false"] 5}, :ban-polygons [{:city "Hà Nội", :decision_number "01/2026/QĐ-UBND", :effective_from "2026-01-15"} {:city "Hồ Chí Minh", :decision_number "23/2018/QĐ-UBND", :effective_from "2018-08-01"} {:city "Hồ Chí Minh", :decision_number "23/2019/QĐ-UBND", :effective_from "2019-09-26"}]}
+  ;; => (baseline a283444, committed in bf8b2bd) {:ward-count 24, :by-city {"Hà Nội" 12, "Hồ Chí Minh" 12}, :in-ban-zone {["Hà Nội" "true"] 5, ["Hà Nội" "false"] 7, ["Hồ Chí Minh" "true"] 7, ["Hồ Chí Minh" "false"] 5}, :ban-polygons [{:city "Hà Nội", :decision_number "01/2026/QĐ-UBND", :effective_from "2026-01-15"} {:city "Hồ Chí Minh", :decision_number "23/2018/QĐ-UBND", :effective_from "2018-08-01"} {:city "Hồ Chí Minh", :decision_number "23/2019/QĐ-UBND", :effective_from "2019-09-26"}]}
 
   ;; Sample 4 raw ward rows (first 2 Hà Nội rows, Hoàn Kiếm and Hàng Bạc, plus first 2 HCMC rows).
   (def sample-wards
@@ -50,17 +50,17 @@
                  {:city city :ward ward :lat (Double/parseDouble lat) :lon (Double/parseDouble lon) :in-ban-zone? (= "true" ban)})]
       (mapv pick (concat (take 2 (filter #(= "Hà Nội" (first %)) rows))
                          (take 2 (filter #(= "Hồ Chí Minh" (first %)) rows))))))
-  ;; => (baseline a283444, scratch uncommitted) #'demo.routing/sample-wards
+  ;; => (baseline a283444, committed in bf8b2bd) #'demo.routing/sample-wards
 
   sample-wards
-  ;; => (baseline a283444, scratch uncommitted) [{:city "Hà Nội", :ward "Hoàn Kiếm", :lat 21.0265, :lon 105.8485, :in-ban-zone? true} {:city "Hà Nội", :ward "Hàng Bạc", :lat 21.0338, :lon 105.8528, :in-ban-zone? true} {:city "Hồ Chí Minh", :ward "Sài Gòn", :lat 10.7798, :lon 106.7, :in-ban-zone? true} {:city "Hồ Chí Minh", :ward "Bến Nghé", :lat 10.7805, :lon 106.7015, :in-ban-zone? true}]
+  ;; => (baseline a283444, committed in bf8b2bd) [{:city "Hà Nội", :ward "Hoàn Kiếm", :lat 21.0265, :lon 105.8485, :in-ban-zone? true} {:city "Hà Nội", :ward "Hàng Bạc", :lat 21.0338, :lon 105.8528, :in-ban-zone? true} {:city "Hồ Chí Minh", :ward "Sài Gòn", :lat 10.7798, :lon 106.7, :in-ban-zone? true} {:city "Hồ Chí Minh", :ward "Bến Nghé", :lat 10.7805, :lon 106.7015, :in-ban-zone? true}]
 
   ;; Helper matching routing_demo.clj:162-170 to find the local Hanoi map extract (no download).
   (def hanoi-pbf
     (let [env-pbf (System/getenv "CC4_OSM_PBF")]
       (first (filter #(and % (.exists (io/file %)))
                      [env-pbf ".map-cache/hanoi-center.osm.pbf" ".map-cache/vietnam-261209.osm.pbf"]))))
-  ;; => (baseline a283444, scratch uncommitted) #'demo.routing/hanoi-pbf
+  ;; => (baseline a283444, committed in bf8b2bd) #'demo.routing/hanoi-pbf
 
   ;; 3. PICK ONE ROW: route from sample-wards[0] (Hoàn Kiếm) to sample-wards[1] (Hàng Bạc) at 11:00 by light truck.
   ;; same data, same REPL, now the production function
@@ -77,7 +77,7 @@
                             :truck-class :light :departure-hour-min [11 0]})
           (select-keys [:status :profile :distance-m :duration-ms :snap-distance-m]))
       (finally (gh/close-router! router))))
-  ;; => (baseline a283444, scratch uncommitted) {:status :ok, :profile "vn_truck", :distance-m 2001.5997388244366, :duration-ms 184416, :snap-distance-m 36.216683546043726}
+  ;; => (baseline a283444, committed in bf8b2bd) {:status :ok, :profile "vn_truck", :distance-m 2001.5997388244366, :duration-ms 184416, :snap-distance-m 36.216683546043726}
 
   ;; 4. CHANGE ONE THING: keep the exact same two wards and truck, change ONLY departure time to [7 30].
   ;; Prediction: profile flips to "vn_truck_ban", ban polygon blocks the streets, and the 50 m guard returns :snap-rejected.
@@ -92,7 +92,7 @@
                             :truck-class :light :departure-hour-min [7 30]})
           (select-keys [:status :profile :snap-distance-m :threshold-m]))
       (finally (gh/close-router! router))))
-  ;; => (baseline a283444, scratch uncommitted) {:status :snap-rejected, :profile "vn_truck_ban", :snap-distance-m 584.032734979326, :threshold-m 50.0}
+  ;; => (baseline a283444, committed in bf8b2bd) {:status :snap-rejected, :profile "vn_truck_ban", :snap-distance-m 584.032734979326, :threshold-m 50.0}
 
   ;; 5. NOT SHOWN: house-number geocoding, live traffic feeds, or the 5,000-order ward-cache benchmark.
   )
