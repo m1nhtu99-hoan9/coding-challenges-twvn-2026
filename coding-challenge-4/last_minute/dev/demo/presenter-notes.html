@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CC4 Presenter Notes</title>
+<!--
+VIEW SPEC
+decision:      Presenter, live on stage, decides the next thing to say or run within 5 seconds of glancing at the notes.
+reader:        Presenter on a second screen or split beside Cursive; audience knows neither the challenge nor the code.
+order:         0 Preflight -> Scene 1 (1M judged run and 20M design) -> Scene 2 (2a capacity-hold race, 2b vehicle fit, 2c addresses, 2d routing, 2e promises) -> Recovery.
+evidence:      Repo source, docs, and recorded runs; every claim labelled recorded run (with revision), source prediction, or not run inside each card's drill-down.
+controls:      Top contents links (<a href="#...">); native <details> drill-downs (closed by default); per-block Copy <button> with clipboard + textarea fallback and aria-live status. No tabs, no toggles.
+code blocks:   Inline dependency-free Clojure and shell syntax tokenizer using :root tokens (>= 4.5:1 contrast on --code-bg); plain readable text with JS off; <= 8 lines per block.
+look:          One column, max 72ch, >= 18px body, >= 16px code, dark-on-light, visible focus-visible, prefers-reduced-motion, 200% zoom reflow, no external assets, no gradients.
+verification:  Word counts and code line counts checked; visible prose scored with w-thomas-score --reader team-in-public; live browser check owned separately.
+hand-off:      decision/evidence/interaction -> w-engineering-design; look/tokenizer -> self (tokens.md); prose -> w-thomas (team-in-public).
+-->
+<style>
+:root {
+  --canvas: #F8F9FA;
+  --surface: #FFFFFF;
+  --code-bg: #EFF2F6;
+  --ink: #111827;
+  --ink-muted: #4B5563;
+  --ink-on-fill: #FFFFFF;
+  --select: #1D4ED8;
+  --attention: #B45309;
+  --border: #6B7280;
+  --border-subtle: #CBD5E1;
+  --focus: #1D4ED8;
+  --tok-comment: #4B5563;
+  --tok-string: #166534;
+  --tok-keyword: #6D28D9;
+  --tok-number: #9A3412;
+  --tok-head: #1D4ED8;
+  --tok-flag: #9A3412;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+body {
+  margin: 0;
+  padding: 1rem 1rem 3rem;
+}
+
+.page {
+  max-width: 72ch;
+  margin: 0 auto;
+}
+
+a {
+  color: var(--select);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+header {
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 0.7rem;
+  margin-bottom: 1.1rem;
+}
+
+h1 {
+  font-size: 1.45rem;
+  line-height: 1.2;
+  margin: 0 0 0.25rem;
+}
+
+.intro {
+  margin: 0 0 0.65rem;
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+}
+
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.toc a {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  background: var(--surface);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.toc a:hover {
+  border-color: var(--select);
+  text-decoration: underline;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.95rem 1.05rem;
+  margin-bottom: 1rem;
+}
+
+.card h2 {
+  font-size: 1.18rem;
+  line-height: 1.25;
+  margin: 0 0 0.55rem;
+}
+
+.slot {
+  margin: 0 0 0.4rem;
+}
+
+.slot-label {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.code-wrap {
+  position: relative;
+  margin: 0.45rem 0 0.6rem;
+}
+
+pre {
+  margin: 0;
+  padding: 2.2rem 0.85rem 0.7rem;
+  background: var(--code-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 16px;
+}
+
+.copy-btn {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.45rem;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  border: 1.5px solid var(--select);
+  background: var(--surface);
+  color: var(--select);
+  cursor: pointer;
+}
+
+.copy-btn:hover {
+  background: var(--select);
+  color: var(--ink-on-fill);
+}
+
+.tok-comment { color: var(--tok-comment); font-style: italic; }
+.tok-string  { color: var(--tok-string); }
+.tok-keyword { color: var(--tok-keyword); font-weight: 600; }
+.tok-number  { color: var(--tok-number); }
+.tok-head    { color: var(--tok-head); font-weight: 700; }
+.tok-flag    { color: var(--tok-flag); font-weight: 600; }
+
+details {
+  border-top: 1px solid var(--border-subtle);
+  margin-top: 0.6rem;
+  padding-top: 0.45rem;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+details[open] summary {
+  color: var(--ink);
+  margin-bottom: 0.45rem;
+}
+
+details p, details li {
+  font-size: 0.9rem;
+  margin-bottom: 0.35rem;
+}
+
+details ul {
+  margin: 0 0 0.45rem;
+  padding-left: 1.25rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <h1>Coding Challenge 4 notes</h1>
+  <p class="intro">Stage cues beside Cursive.</p>
+  <nav aria-label="Scenes">
+    <ul class="toc">
+      <li><a href="#preflight">0 Preflight</a></li>
+      <li><a href="#scene-1">1 1M/20M</a></li>
+      <li><a href="#scene-2a">2a Holds</a></li>
+      <li><a href="#scene-2b">2b Fit</a></li>
+      <li><a href="#scene-2c">2c Address</a></li>
+      <li><a href="#scene-2d">2d Route</a></li>
+      <li><a href="#scene-2e">2e ETA</a></li>
+      <li><a href="#recovery">Recovery</a></li>
+    </ul>
+  </nav>
+</header>
+
+<div id="copy-live" class="sr-only" aria-live="polite"></div>
+
+<main>
+
+<!-- 0 PREFLIGHT -->
+<section id="preflight" class="card" aria-labelledby="h-preflight">
+  <h2 id="h-preflight">0. Preflight</h2>
+  <p class="slot"><span class="slot-label">Say:</span> Is the classpath ready?</p>
+  <p class="slot"><span class="slot-label">Answer:</span> Launch a Read-Eval-Print Loop (REPL) in <code>last_minute/</code> with <code>-A:test:ext-http:ext-routing</code> so Muuntaja loads and <code>http</code> binds.</p>
+  <div class="code-wrap">
+    <button type="button" class="copy-btn" aria-label="Copy Preflight code">Copy</button>
+    <pre><code data-lang="clojure">[(clojure-version) (System/getProperty "java.version") (System/getProperty "user.dir")]
+(require '[last-minute.coding-challenge-4.shell.data :as sdata]
+         '[last-minute.coding-challenge-4.core.dispatch :as dispatch]
+         '[last-minute.coding-challenge-4.ext.http-ring :as http]
+         '[last-minute.coding-challenge-4.ext.data :as ext-data]
+         '[last-minute.coding-challenge-4.ext.vehicle-fit :as vf]
+         '[last-minute.coding-challenge-4.ext.address-nlp :as anlp]
+         '[last-minute.coding-challenge-4.ext.routing-promise :as rprom])</code></pre>
+  </div>
+  <p class="slot"><span class="slot-label">Expect:</span> <code>1.12.7</code>, <code>25.0.2</code>, <code>last_minute</code>, <code>nil</code>.</p>
+  <p class="slot"><span class="slot-label">If it breaks:</span> Set <code>-A:test:ext-http:ext-routing</code>.</p>
+  <p class="slot"><span class="slot-label">Not shown:</span> Port bind, map load, Python.</p>
+  <details>
+    <summary>Drill-down: Cursive config, Muuntaja failure, and Python check</summary>
+    <ul>
+      <li><strong>Why <code>No such namespace: http</code> happened (source prediction, IDE UI not run):</strong> Starting with <code>-A:test</code> omits <code>:ext-http</code> (<code><a href="../../deps.edn">deps.edn</a></code>). Missing <code>muuntaja/core</code> aborts <code>require</code> before binding <code>http</code>.</li>
+      <li><strong>Cold setup:</strong> Open <code>deps.edn</code>; sync <code>test</code>, <code>ext-http</code>, <code>ext-routing</code> in Clojure Deps; run Local Deps REPL in <strong>Debug</strong> from <code>last_minute/</code> (needed for <code>../data</code> and eager <code><a href="../../src/last_minute/coding_challenge_4/ext/capacity_hold.clj">src/.../ext/capacity_hold.clj</a>:34</code>) with JDK <code>25.0.2</code>.</li>
+      <li><strong>Test aliases:</strong> <code>:test</code> adds <code>test/</code> only; <code><a href="../../bb.edn">bb.edn</a>:48,118,178</code> pairs <code>:test</code> with <code>:ext-http-test</code>, <code>:ext-routing-test</code>, and <code>:ext-address-nlp-test</code>.</li>
+      <li><strong>Python NLP (separate REPL or terminal):</strong> Use <code>-A:test:ext-address-nlp</code> and check <code>(keys (apy/init-python!))</code> after requiring <code>ext.address-nlp-python</code> as <code>apy</code> (source prediction, not run). Cold prep: <code><a href="../../docs/reproduce.md">docs/reproduce.md</a>:120–150</code>.</li>
+      <li><strong>REPL safety:</strong> Never run <code>ext.story-demo/-main</code> (<code>shutdown-agents</code>) or <code>ext.routing-demo/-main</code> (<code>System/exit</code>) in a reusable REPL.</li>
+    </ul>
+  </details>
+</section>
+
+<!-- SCENE 1: 1M JUDGED RUN AND 20M DESIGN -->
+<section id="scene-1" class="card" aria-labelledby="h-scene-1">
+  <h2 id="h-scene-1">1. 1M run and 20M design</h2>
+  <p class="slot"><span class="slot-label">Say:</span> Does 1M finish under 60 s, and what changes at 20M?</p>
+  <p class="slot"><span class="slot-label">Answer:</span> One writer clears 1M in recorded runs; no 20M run exists, so 20M stays unbuilt design.</p>
+  <div class="code-wrap">
+    <button type="button" class="copy-btn" aria-label="Copy Scene 1 code">Copy</button>
+    <pre><code data-lang="sh"># Setup outside timer (from last_minute/)
+./run.sh --setup-only
+# Time decompressed AC-09 run
+tmp=$(mktemp -d)
+gzip -dc ../load/orders-1m.jsonl.gz &gt; "$tmp/orders.jsonl"
+time ./run.sh ../load/data &lt; "$tmp/orders.jsonl" &gt; "$tmp/quotes.jsonl"
+# Helper (gzip inside timer; oracle outside timer)
+mise exec -- bb bench:load --with-oracle</code></pre>
+  </div>
+  <p class="slot"><span class="slot-label">Expect:</span> 1,000,000 lines, under 60 s, <code>320e51cf...</code>.</p>
+  <p class="slot"><span class="slot-label">If it breaks:</span> Run worked examples.</p>
+  <p class="slot"><span class="slot-label">Not shown:</span> Any 20M run or merger slips.</p>
+  <details>
+    <summary>Drill-down: recorded runs, 20M design, and Quận 1 / Bình Dương counterexamples</summary>
+    <ul>
+      <li><strong>Recorded runs (<code><a href="../../docs/reproduce.md">docs/reproduce.md</a></code>, not rerun here):</strong> <code>11.02 s</code> at rev <code>08466b1</code> and <code>10.90 s</code> at rev <code>252b01e</code>, both matching Python <code>oracle.py</code> SHA-256 <code>320e51cf545064a5dffeca3ee675c464a0993f5bda454452ba33aecde0d613a4</code>. Official scope: 19 blocks / 22 orders, judge scenarios, required tests, AC-09 decompressed 60 s budget, live rule change, and written 20M design.</li>
+      <li><strong>Load-file coverage gap (<code><a href="../../docs/experiments/explain-a-quote-cost.md">docs/experiments/explain-a-quote-cost.md</a>:51</code>):</strong> <code>orders-1m.jsonl</code> has 0 merger-crossing slips (all dated <code>2025-11-11</code>) and 0 changed-payload duplicates among 49,884 retries.</li>
+      <li><strong>20M design (unbuilt, <code><a href="../../docs/decisions/0007-from-1m-to-20m-orders.md">docs/decisions/0007-from-1m-to-20m-orders.md</a></code>):</strong> Stateless pricing parallelizes on identical rule data. One active writer owns first results and hub bookings; a standby needs a replicated log and fencing against two active writers. If partitioned: deduplicate by <code>order_id</code> <em>before</em> hub routing (a repeat can name another hub), allocate in arrival order per post-merger hub, and restore global output order.</li>
+      <li><strong>Duplicate counterexample (source prediction, not run; <code><a href="../../src/last_minute/coding_challenge_4/shell/stream.clj">src/.../shell/stream.clj</a>:77–85</code>, <code><a href="../../src/last_minute/coding_challenge_4/core/dispatch.clj">src/.../core/dispatch.clj</a>:78–104</code>):</strong> Bình Dương 20 kg hub on <code>2025-06-30</code> with fresh <code>(dispatch/make-stream-state rules)</code>: <code>A 15 kg</code>, retry <code>A 1 kg</code>, <code>B 5 kg</code> keeps B on <code>2025-06-30</code> (retry takes 0 g and equals <code>(assoc first-quote :duplicate true)</code>); changing only the second ID to <code>C</code> slips B to <code>2025-07-01</code>.</li>
+      <li><strong>Quận 1 merger counterexample (source prediction, not run; <code>../data/mapping.csv:3–4</code>, <code><a href="../../src/last_minute/coding_challenge_4/core/pricing.clj">src/.../core/pricing.clj</a>:37–96</code>):</strong> Two distinct 35 kg orders on <code>2025-06-30</code> from Bến Nghé to Bến Thành (both Quận 1, 60 kg hub): second slips to <code>2025-07-01</code> yet both stay <code>LOCAL</code> at <code>226,000 VND</code>. Change second <code>created_at</code> to <code>2025-07-01</code> with fresh state: new wards (Sài Gòn vs Bến Thành) give <code>SAME_PROVINCE</code> at <code>303,000 VND</code>.</li>
+    </ul>
+  </details>
+</section>
+
+<!-- SCENE 2A: CAPACITY-HOLD RACE -->
+<section id="scene-2a" class="card" aria-labelledby="h-scene-2a">
+  <h2 id="h-scene-2a">2a. Capacity-hold race</h2>
+  <p class="slot"><span class="slot-label">Say:</span> When 16 shops grab one slot, who wins?</p>
+  <p class="slot"><span class="slot-label">Answer:</span> Per-hub atom serialization grants one HTTP 201 hold, rejects 15 with HTTP 409, and books the winner.</p>
+  <div class="code-wrap">
+    <button type="button" class="copy-btn" aria-label="Copy Scene 2a code">Copy</button>
+    <pre><code data-lang="clojure">(def race (http/run-demo! "../data"))
+(let [w (filterv #(= 201 (:status %)) (:shops race))
+      row (juxt :remaining_g :active_held_g :confirmed_g)]
+  {:winner-held? (and (= 1 (count w)) (= "held" (get-in (first w) [:body :status])))
+   :book-id-ok?  (= (get-in (first w) [:body :hold_id]) (get-in race [:book :body :hold_id]))
+   :rows         (mapv #(row (get race %)) [:before :held :after])})</code></pre>
+  </div>
+  <p class="slot"><span class="slot-label">Expect:</span> 1 <code>201</code>, 15 <code>409</code>, <code>200 booked</code>, matching rows.</p>
+  <p class="slot"><span class="slot-label">If it breaks:</span> Run <code>ext:demo</code> in terminal.</p>
+  <p class="slot"><span class="slot-label">Not shown:</span> Server commit order or durability.</p>
+  <details>
+    <summary>Drill-down: idempotency, Act 4, http_ring.clj map, and make-monotonic-clock</summary>
+    <ul>
+      <li><strong>What <code>run-demo!</code> prints and returns (<code><a href="../../src/last_minute/coding_challenge_4/ext/http_ring.clj">src/.../ext/http_ring.clj</a>:645–737</code>, source prediction, not run):</strong> Prints First start, First finish, Winner client windows (not server commit order), outcome counts, <code>POST /holds/book</code>, and <code>/hub-state</code> Before/Held/After rows with <code>volatile-in-memory</code>; returns <code>{:shops :book :before :held :after}</code>.</li>
+      <li><strong>Idempotency vs lost update:</strong> Zero remaining alone misses two distinct <code>201</code>s; verify sole winner status <code>"held"</code> and all 15 losers <code>409 "rejected-no-capacity"</code>. Replaying an identical <code>hold_id</code> returns <code>201</code> only while held; once booked, the same request returns <code>200</code> (<code><a href="../../src/last_minute/coding_challenge_4/ext/capacity_hold.clj">src/.../ext/capacity_hold.clj</a>:180–186,222–234</code>, <code>http_ring.clj:423–430</code>). Multiple <code>201</code>s skip booking (<code>:book</code> nil, <code>http_ring.clj:718–728</code>).</li>
+      <li><strong>Headers &amp; Act 4:</strong> <code>run-demo!</code> stops Jetty and omits response headers; use <code>bb ext:serve</code> + <code>curl -i</code> for <code>X-Hold-Durability</code>. Act 4 (<code><a href="../../src/last_minute/coding_challenge_4/ext/story_demo.clj">src/.../ext/story_demo.clj</a>:118–180</code>) fixes the clock, never books, and prints 4 adversarial checks (409/400/409/404). Recorded load study (<code><a href="../../docs/experiments/http-load-and-replicas.md">docs/experiments/http-load-and-replicas.md</a></code>): static hub ownership avoided overbooking in measured cases; random routing overbooked up to <code>1.63x</code>.</li>
+      <li><strong><code>http_ring.clj</code> (816 lines, 9 responsibilities) &amp; <code>make-monotonic-clock</code> (<code>67–76</code>):</strong> Jump to 3 stops: <code>capacity_hold.clj:137–248</code>, <code>http_ring.clj:313–328,501–521</code>, and <code>675–737</code>. Cursive's <code>fn</code> warning does not prove emitted code or CI failure; unhinted <code>Math/max</code> risks reflection (<code>bb.edn:58–60</code> fails on warnings); Clojure <code>1.12.7</code> <code>FnInvokers.java:250–255</code> explains <code>IFn$LLL</code> vs boxed dispatch (inference, not compiled). Clamping blocks rollback (<code>t</code>/<code>t+900</code>/<code>t+899</code> test at <code><a href="../../test-ext/last_minute/coding_challenge_4/ext_capacity_hold_adversarial_test.clj">test-ext/.../ext_capacity_hold_adversarial_test.clj</a>:63–84</code>) but freezes expiry during backward NTP steps; forward jumps make holds eligible for lazy <code>sweep-expired</code> (no timer).</li>
+    </ul>
+  </details>
+</section>
+
+<!-- SCENE 2B: VEHICLE FIT -->
+<section id="scene-2b" class="card" aria-labelledby="h-scene-2b">
+  <h2 id="h-scene-2b">2b. Vehicle fit</h2>
+  <p class="slot"><span class="slot-label">Say:</span> Does the parcel fit a motorbike?</p>
+  <p class="slot"><span class="slot-label">Answer:</span> Dated boards flag rush-hour trucks and flip assignment from data alone.</p>
+  <div class="code-wrap">
+    <button type="button" class="copy-btn" aria-label="Copy Scene 2b code">Copy</button>
+    <pre><code data-lang="clojure">(def board (ext-data/vehicle-fit-board-on (ext-data/load-ext-data "data/ext") "2026-07-05"))
+(def b60 {:city "Hà Nội" :chargeable-weight-g 60000 :actual-weight-g 60000 :dimensions {:length-cm 80 :width-cm 60 :height-cm 50} :road-access :main :in-ban-zone? true :linehaul-km 6})
+(def b25 {:city "Hà Nội" :chargeable-weight-g 25000 :actual-weight-g 25000 :dimensions {:length-cm 45 :width-cm 35 :height-cm 35} :road-access :main :departure-hour-min [11 0] :in-ban-zone? false :linehaul-km 5})
+{:peak-0730   (vf/decide-vehicle board (assoc b60 :departure-hour-min [7 30]))
+ :midday-1100 (vf/decide-vehicle board (assoc b60 :departure-hour-min [11 0]))
+ :cap-20kg    (:vehicle (vf/decide-vehicle board b25))
+ :cap-30kg    (:vehicle (vf/decide-vehicle (-> board (assoc-in [:vehicles :vehicle/motorbike :max-chargeable-g] 30000) (assoc-in [:vehicles :vehicle/motorbike :max-actual-g] 30000)) b25))}</code></pre>
+  </div>
+  <p class="slot"><span class="slot-label">Expect:</span> <code>:truck-ban-active</code>, truck, then motorbike.</p>
+  <p class="slot"><span class="slot-label">If it breaks:</span> Check directory is <code>last_minute</code>.</p>
+  <p class="slot"><span class="slot-label">Not shown:</span> Van tier or tours.</p>
+  <details>
+    <summary>Drill-down: Act 5 disk reload, alley failure, and proxy limits</summary>
+    <ul>
+      <li><strong>Provenance:</strong> Source prediction (not run) from <code><a href="../../src/last_minute/coding_challenge_4/ext/vehicle_fit.clj">src/.../ext/vehicle_fit.clj</a>:108–173</code> and <code><a href="../../data/ext/vehicle-fit-boards.json">data/ext/vehicle-fit-boards.json</a></code>.</li>
+      <li><strong>In-memory vs Act 5:</strong> REPL updates an in-memory map; Act 5 (<code>story_demo.clj:182–210</code>) writes a temp JSON copy updating both <code>max_chargeable_g</code> and <code>max_actual_g</code> and reloads it.</li>
+      <li><strong>Failure &amp; limit:</strong> Setting <code>:road-access :alley</code> on <code>b60</code> flags <code>:alley-exceeds-motorbike-cap</code>. <code>truck-class-for-weight</code> uses parcel weight as a proxy for truck gross weight and applies inclusive <code>&gt;= 2,500,000 g</code> in HCMC (legal text: <code>&gt; 2,500 kg</code>).</li>
+    </ul>
+  </details>
+</section>
+
+<!-- SCENE 2C: ADDRESSES -->
+<section id="scene-2c" class="card" aria-labelledby="h-scene-2c">
+  <h2 id="h-scene-2c">2c. Messy addresses</h2>
+  <p class="slot"><span class="slot-label">Say:</span> Is a conflicting address safe?</p>
+  <p class="slot"><span class="slot-label">Answer:</span> The deterministic parser abstains on conflicts instead of misrouting the parcel.</p>
+  <div class="code-wrap">
+    <button type="button" class="copy-btn" aria-label="Copy Scene 2c code">Copy</button>
+    <pre><code data-lang="clojure">(def gaz (anlp/load-gazetteer "../data" "data/ext"))
+{:conflict (select-keys (anlp/parse-deterministic gaz "Q.1, TP.HCM, P. Tân Hưng")
+                        [:address :route :reason])
+ :valid    (select-keys (anlp/parse-deterministic gaz "Q.7, TP.HCM, P. Tân Hưng")
+                        [:address :route :reason])}</code></pre>
+  </div>
+  <p class="slot"><span class="slot-label">Expect:</span> <code>:fallback</code> vs <code>:auto</code>.</p>
+  <p class="slot"><span class="slot-label">If it breaks:</span> Reload <code>gaz</code> in <code>last_minute/</code>.</p>
+  <p class="slot"><span class="slot-label">Not shown:</span> Python fallback or review queue.</p>
+  <details>
+    <summary>Drill-down: Act 1, recorded 42-case eval, and provincial-city limit</summary>
+    <ul>
+      <li><strong>Provenance:</strong> REPL output is a source prediction (not run) from <code><a href="../../src/last_minute/coding_challenge_4/ext/address_nlp.clj">src/.../ext/address_nlp.clj</a>:341–477</code>. Recorded 42-case eval at rev <code>08466b1</code> (<code><a href="../../docs/extensions/address-nlp.md">docs/extensions/address-nlp.md</a></code>): deterministic <code>34/42</code> exact (<code>33</code> auto, <code>0</code> false auto); hybrid Python <code>39/42</code> exact (<code>34</code> auto, <code>0</code> false auto).</li>
+      <li><strong>Act 1 &amp; alleys:</strong> <code>story_demo.clj:36–46</code> runs deterministic parsing on 2 cases (no Python). Only alley markers (<code>ngõ</code>, <code>hẻm</code>, <code>12/34</code>) set <code>:road-access :alley</code>.</li>
+      <li><strong>Known limit:</strong> <code>"TP. Thủ Dầu Một, Hồ Chí Minh, P. Bến Nghé"</code> reads <code>TP.</code> as a province tag and still returns <code>:auto</code> for the ward (<code>docs/extensions/address-nlp.md:14</code>).</li>
+    </ul>
+  </details>
+</section>
+
+<!-- SCENE 2D: ROUTING -->
+<section id="scene-2d" class="card" aria-labelledby="h-scene-2d">
+  <h2 id="h-scene-2d">2d. Street routing</h2>
+  <p class="slot"><span class="slot-label">Say:</span> Does the route end within 50 m?</p>
+  <p class="slot"><span class="slot-label">Answer:</span> GraphHopper rejects banned snaps past 50 m instead of returning a silent ring-road detour.</p>
+  <div class="code-wrap">
+    <button type="button" class="copy-btn" aria-label="Copy Scene 2d code">Copy</button>
+    <pre><code data-lang="sh"># Run in terminal from last_minute/
+mise exec -- bb ext:routing-demo --city hanoi</code></pre>
+  </div>
+  <p class="slot"><span class="slot-label">Expect:</span> <code>skipped-flagged</code> and blocked sweep count.</p>
+  <p class="slot"><span class="slot-label">If it breaks:</span> Run <code>ext:story-demo</code>.</p>
+  <p class="slot"><span class="slot-label">Not shown:</span> House numbers or live traffic.</p>
+  <details>
+    <summary>Drill-down: Act 2 vs routing-demo, missing-slice fallback, and recorded counts</summary>
+    <ul>
+      <li><strong>Act 2 vs <code>routing-demo</code>:</strong> Act 2 (<code>story_demo.clj:84–94</code>) calls <code>gh/route</code> directly on a banned <code>07:30</code> truck and prints <code>snap-rejected</code>. Standalone <code><a href="../../src/last_minute/coding_challenge_4/ext/routing_demo.clj">src/.../ext/routing_demo.clj</a>:172–208</code> runs vehicle-fit first so <code>DEMO-TRUCK-PEAK-02</code> prints <code>skipped-flagged</code>.</li>
+      <li><strong>Recorded counts (<code><a href="../../docs/extensions/geography.md">docs/extensions/geography.md</a></code>, not rerun):</strong> 50-pair ban sweep blocked <code>42/50</code> (Hà Nội) and <code>47/50</code> (HCMC); 5,000-order ward cache hit <code>92.16%</code>.</li>
+      <li><strong>Missing-slice fallback (source prediction, <code>routing_demo.clj:162–171,219–224</code>):</strong> <code>story-demo</code> skips a missing city's leg; standalone checks <code>CC4_OSM_PBF</code>, city slice, then national extract, exiting <code>2</code> if none exist.</li>
+    </ul>
+  </details>
+</section>
+
+<!-- SCENE 2E: PROMISES -->
+<section id="scene-2e" class="card" aria-labelledby="h-scene-2e">
+  <h2 id="h-scene-2e">2e. Arrival promises</h2>
+  <p class="slot"><span class="slot-label">Say:</span> What should checkout promise?</p>
+  <p class="slot"><span class="slot-label">Answer:</span> Calibrated city models add handover minutes so short legs stay reliable.</p>
+  <div class="code-wrap">
+    <button type="button" class="copy-btn" aria-label="Copy Scene 2e code">Copy</button>
+    <pre><code data-lang="clojure">(def ppol (ext-data/load-promise-policy "data/ext"))
+(def leg6 {:status :ok :duration-ms 360000})
+{:hanoi   (:eta-min (rprom/compute-last-mile-promise leg6 ppol "Hà Nội"))
+ :hcmc    (:eta-min (rprom/compute-last-mile-promise leg6 ppol "Hồ Chí Minh"))
+ :control (:eta-min (rprom/compute-last-mile-promise leg6 ppol "Đà Nẵng"))
+ :mult-2  (:eta-min (rprom/compute-last-mile-promise leg6 ppol))
+ :non-ok  (rprom/compute-last-mile-promise {:status :snap-rejected} ppol "Hà Nội")}</code></pre>
+  </div>
+  <p class="slot"><span class="slot-label">Expect:</span> <code>20.2</code>, <code>20.4</code>, <code>19.9</code>, <code>12.2</code> min, <code>nil</code>.</p>
+  <p class="slot"><span class="slot-label">If it breaks:</span> Require <code>rprom</code> in <code>last_minute/</code>.</p>
+  <p class="slot"><span class="slot-label">Not shown:</span> Live telemetry or lane learning.</p>
+  <details>
+    <summary>Drill-down: Act 3 fixed leg and synthetic simulation boundary</summary>
+    <ul>
+      <li><strong>Provenance:</strong> Values are source predictions (not run) from <code><a href="../../src/last_minute/coding_challenge_4/ext/routing_promise.clj">src/.../ext/routing_promise.clj</a>:59–106</code> and <code><a href="../../data/ext/promise-policy.json">data/ext/promise-policy.json</a></code>. Act 3 (<code>story_demo.clj:100–116</code>) uses a fixed 6-minute leg (<code>360000 ms</code>), not Act 2's GraphHopper route.</li>
+      <li><strong>Simulation boundary:</strong> SLI/SLO/SLA numbers come from synthetic log-normal simulations (<code>simulate-regime-trips</code>). In <code>routing_demo.clj:276–318</code>, <code>20.08%</code> ban-window SLI is simulation evidence for the fixed-slope control (<code>1.45x + 11.2 min</code>), not the joint city models (<code>docs/extensions/geography.md:229–232,249–254</code>).</li>
+    </ul>
+  </details>
+</section>
+
+<!-- RECOVERY -->
+<section id="recovery" class="card" aria-labelledby="h-recovery">
+  <h2 id="h-recovery">Recovery</h2>
+  <p class="slot"><span class="slot-label">Say:</span> What if <code>:ext-http</code> is missing?</p>
+  <p class="slot"><span class="slot-label">Answer:</span> Switch to the prewarmed REPL tab or terminal first; try <code>add-libs</code> as backup.</p>
+  <div class="code-wrap">
+    <button type="button" class="copy-btn" aria-label="Copy Recovery code">Copy</button>
+    <pre><code data-lang="clojure">(require '[clojure.edn :as edn] '[clojure.repl.deps :as deps])
+(deps/add-libs (-> "deps.edn" slurp edn/read-string :aliases :ext-http :extra-deps))
+(require '[last-minute.coding-challenge-4.ext.http-ring :as http])
+(def race (http/run-demo! "../data"))</code></pre>
+  </div>
+  <p class="slot"><span class="slot-label">Expect:</span> Libs, <code>nil</code>, then race output.</p>
+  <p class="slot"><span class="slot-label">If it breaks:</span> Run <code>ext:demo</code> in terminal.</p>
+  <p class="slot"><span class="slot-label">Not shown:</span> Adding <code>test-ext/</code>.</p>
+  <details>
+    <summary>Drill-down: add-libs preconditions and Cursive documentation</summary>
+    <ul>
+      <li><strong>Preconditions (source prediction, not run in IDE):</strong> <code>clojure.repl.deps/add-libs</code> needs <code>*repl*</code> true, a <code>DynamicClassLoader</code>, and <code>clojure</code> CLI on <code>PATH</code>. Avoid <code>sync-deps</code> in Cursive because its basis points at a temporary <code>deps.edn</code>.</li>
+      <li><strong>Docs:</strong> <a href="https://cursive-ide.com/userguide/repl.html">Cursive REPL</a> and <a href="https://cursive-ide.com/userguide/deps.html">Cursive Deps</a>.</li>
+    </ul>
+  </details>
+</section>
+
+</main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  function esc(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function highlightClojure(src) {
+    var re = /;[^\n]*|"(?:\\.|[^"\\])*"|:[A-Za-z0-9_.*+!\-?'<>=\/]+|\b\d+(?:\.\d+)?\b|\(\s*([A-Za-z0-9_.*+!\-?'<>=\/]+)/g;
+    var out = "", last = 0, m;
+    while ((m = re.exec(src)) !== null) {
+      out += esc(src.slice(last, m.index));
+      var tok = m[0];
+      if (tok[0] === ";") {
+        out += '<span class="tok-comment">' + esc(tok) + "</span>";
+      } else if (tok[0] === '"') {
+        out += '<span class="tok-string">' + esc(tok) + "</span>";
+      } else if (tok[0] === ":") {
+        out += '<span class="tok-keyword">' + esc(tok) + "</span>";
+      } else if (tok[0] === "(") {
+        var sym = m[1];
+        var lead = tok.slice(0, tok.length - sym.length);
+        out += esc(lead) + '<span class="tok-head">' + esc(sym) + "</span>";
+      } else {
+        out += '<span class="tok-number">' + esc(tok) + "</span>";
+      }
+      last = re.lastIndex;
+    }
+    return out + esc(src.slice(last));
+  }
+
+  function highlightShell(src) {
+    return src.split("\n").map(function (line) {
+      if (/^\s*#/.test(line)) {
+        return '<span class="tok-comment">' + esc(line) + "</span>";
+      }
+      var re = /"(?:\\.|[^"\\])*"|'(?:[^']*)'|(?:^|\s)(--?[A-Za-z0-9\-]+)/g;
+      var out = "", last = 0, m;
+      var cmdMatch = line.match(/^(\s*)([A-Za-z0-9_.\/\-]+)/);
+      if (cmdMatch) {
+        out += esc(cmdMatch[1]) + '<span class="tok-head">' + esc(cmdMatch[2]) + "</span>";
+        last = cmdMatch[0].length;
+      }
+      re.lastIndex = last;
+      while ((m = re.exec(line)) !== null) {
+        out += esc(line.slice(last, m.index));
+        var tok = m[0];
+        if (tok[0] === '"' || tok[0] === "'") {
+          out += '<span class="tok-string">' + esc(tok) + "</span>";
+        } else if (m[1]) {
+          var fl = m[1];
+          var pre = tok.slice(0, tok.length - fl.length);
+          out += esc(pre) + '<span class="tok-flag">' + esc(fl) + "</span>";
+        } else {
+          out += esc(tok);
+        }
+        last = re.lastIndex;
+      }
+      return out + esc(line.slice(last));
+    }).join("\n");
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } finally { document.body.removeChild(ta); }
+  }
+
+  var live = document.getElementById("copy-live");
+  var blocks = document.querySelectorAll(".code-wrap");
+  blocks.forEach(function (wrap) {
+    var code = wrap.querySelector("pre > code");
+    var btn = wrap.querySelector(".copy-btn");
+    if (!code) return;
+    var raw = code.textContent;
+    var lang = code.getAttribute("data-lang");
+    if (lang === "clojure") code.innerHTML = highlightClojure(raw);
+    else if (lang === "sh") code.innerHTML = highlightShell(raw);
+
+    if (btn) {
+      btn.addEventListener("click", function () {
+        var announce = function () {
+          btn.textContent = "Copied";
+          if (live) live.textContent = "Copied";
+          window.setTimeout(function () { btn.textContent = "Copy"; }, 1400);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(raw).then(announce, function () {
+            fallbackCopy(raw);
+            announce();
+          });
+        } else {
+          fallbackCopy(raw);
+          announce();
+        }
+      });
+    }
+  });
+})();
+</script>
+</body>
+</html>
