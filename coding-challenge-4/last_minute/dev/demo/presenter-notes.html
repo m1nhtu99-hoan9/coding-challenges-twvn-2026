@@ -240,7 +240,7 @@ details ul {
 
 <header>
   <h1>Coding Challenge 4 notes</h1>
-  <p class="intro">Stage cues beside Cursive.</p>
+  <p class="intro">One language and one mental model: inspect real data, call production functions in the same REPL, and run the same code in the shell with Babashka (cost: learning the idioms and JVM startup).</p>
   <nav aria-label="Scenes">
     <ul class="toc">
       <li><a href="#preflight">0 Preflight</a></li>
@@ -251,6 +251,7 @@ details ul {
       <li><a href="#scene-2d">2d Route</a></li>
       <li><a href="#scene-2e">2e Promise</a></li>
       <li><a href="#recovery">Recovery</a></li>
+      <li><a href="#why-clojure">Why Clojure</a></li>
     </ul>
   </nav>
 </header>
@@ -264,6 +265,7 @@ details ul {
   <h2 id="h-preflight">0. Preflight</h2>
   <p class="slot"><span class="slot-label">Say:</span> Can the REPL (Read-Eval-Print Loop) load every demo library?</p>
   <p class="slot"><span class="slot-label">Answer:</span> Start the REPL in <code>last_minute/</code> with the aliases <code>test</code>, <code>ext-http</code> and <code>ext-routing</code>. Without <code>ext-http</code>, the web library Muuntaja is missing and the <code>http-demo</code> require fails.</p>
+  <p class="slot"><span class="slot-label">Data first:</span> Check the 7 judge files, 8 extension files, and loaded rule counts (63 provinces, 2 capacity boards) in <a href="scratch/00_preflight.clj"><code>dev/demo/scratch/00_preflight.clj</code></a>.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Preflight code">Copy</button>
     <pre><code data-lang="clojure">[(clojure-version) (System/getProperty "java.version") (System/getProperty "user.dir")]
@@ -295,6 +297,7 @@ details ul {
   <h2 id="h-scene-1">1. One million orders, and the 20 million plan</h2>
   <p class="slot"><span class="slot-label">Say:</span> Can one program price a million orders in under a minute? What changes at 20 million?</p>
   <p class="slot"><span class="slot-label">Answer:</span> Yes. Recorded runs took about 11 s. Nobody has run 20 million orders; that part is a written design.</p>
+  <p class="slot"><span class="slot-label">Data first:</span> Stream a 10,000-row sample from <code>orders-1m.jsonl.gz</code> (420 repeats, weight 0–5,000 g, all dated <code>2025-11-11</code>) in <a href="scratch/01_one_million.clj"><code>dev/demo/scratch/01_one_million.clj</code></a>.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Scene 1 code">Copy</button>
     <pre><code data-lang="sh"># Setup outside timer (from last_minute/)
@@ -326,6 +329,7 @@ mise exec -- bb bench:load --with-oracle</code></pre>
   <h2 id="h-scene-2a">2a. Capacity-hold race</h2>
   <p class="slot"><span class="slot-label">Say:</span> Sixteen shops ask for the hub's last 60 kg at the same moment. Who gets it?</p>
   <p class="slot"><span class="slot-label">Answer:</span> Exactly one. Each hub keeps its capacity in one Clojure atom, which applies one change at a time. One shop gets <code>201</code> (held), fifteen get <code>409</code> (no capacity left), and the winner then books.</p>
+  <p class="slot"><span class="slot-label">Data first:</span> Inspect <code>capacity.json</code> budgets (20–60 kg, 2 hubs retired on merger) and the <code>60,000 g</code> Hồ Chí Minh slot in <a href="scratch/02a_capacity_hold.clj"><code>dev/demo/scratch/02a_capacity_hold.clj</code></a>.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Scene 2a code">Copy</button>
     <pre><code data-lang="clojure">(def race (http-demo/run-demo! "../data"))
@@ -355,6 +359,7 @@ mise exec -- bb bench:load --with-oracle</code></pre>
   <h2 id="h-scene-2b">2b. Vehicle fit</h2>
   <p class="slot"><span class="slot-label">Say:</span> Does the parcel fit a motorbike?</p>
   <p class="slot"><span class="slot-label">Answer:</span> A dated rules file picks the vehicle. It flags trucks inside a rush-hour ban zone, and editing one number in the file changes the choice without a code change.</p>
+  <p class="slot"><span class="slot-label">Data first:</span> Inspect the 3 dated boards, 20 kg motorbike cap, and <code>2026-01-15</code> city ban windows in <a href="scratch/02b_vehicle_fit.clj"><code>dev/demo/scratch/02b_vehicle_fit.clj</code></a>.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Scene 2b code">Copy</button>
     <pre><code data-lang="clojure">(def board (ext-data/vehicle-fit-board-on (ext-data/load-ext-data "data/ext") "2026-07-05"))
@@ -383,6 +388,7 @@ mise exec -- bb bench:load --with-oracle</code></pre>
   <h2 id="h-scene-2c">2c. Messy addresses</h2>
   <p class="slot"><span class="slot-label">Say:</span> Is a conflicting address safe?</p>
   <p class="slot"><span class="slot-label">Answer:</span> When the district and ward disagree, the rule-based parser refuses to guess. It returns <code>:fallback</code>, meaning a person checks it, instead of sending the parcel to the wrong place.</p>
+  <p class="slot"><span class="slot-label">Data first:</span> Sample the 42-case labelled panel (15 post-merger, 33 auto vs 9 fallback, 21 alley vs 21 main) in <a href="scratch/02c_addresses.clj"><code>dev/demo/scratch/02c_addresses.clj</code></a>.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Scene 2c code">Copy</button>
     <pre><code data-lang="clojure">(def gaz (anlp/load-gazetteer "../data" "data/ext"))
@@ -409,6 +415,7 @@ mise exec -- bb bench:load --with-oracle</code></pre>
   <h2 id="h-scene-2d">2d. Street routing</h2>
   <p class="slot"><span class="slot-label">Say:</span> Does the route end within 50 m?</p>
   <p class="slot"><span class="slot-label">Answer:</span> GraphHopper, the routing library, first matches each address to the nearest allowed road. If that road is more than 50 m away, for example because the street is banned for trucks, it refuses the route instead of returning a long detour without warning.</p>
+  <p class="slot"><span class="slot-label">Data first:</span> Inspect the 24 wards (12 per city, 12 in ban zones) and 3 GeoJSON ban polygons in <a href="scratch/02d_routing.clj"><code>dev/demo/scratch/02d_routing.clj</code></a>.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Scene 2d code">Copy</button>
     <pre><code data-lang="sh"># Run in terminal from last_minute/
@@ -432,6 +439,7 @@ mise exec -- bb ext:routing-demo --city hanoi</code></pre>
   <h2 id="h-scene-2e">2e. Arrival promises</h2>
   <p class="slot"><span class="slot-label">Say:</span> What should checkout promise?</p>
   <p class="slot"><span class="slot-label">Answer:</span> Each city has a formula fitted to trip times. It adds minutes for the handover at the door, so even short trips get a promise the rider can keep.</p>
+  <p class="slot"><span class="slot-label">Data first:</span> Inspect <code>promise-policy.json</code> city models, 4 synthetic traffic regimes, and weight sum (<code>1.0</code>) in <a href="scratch/02e_promises.clj"><code>dev/demo/scratch/02e_promises.clj</code></a>.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Scene 2e code">Copy</button>
     <pre><code data-lang="clojure">(def ppol (ext-data/load-promise-policy "data/ext"))
@@ -476,6 +484,16 @@ mise exec -- bb ext:routing-demo --city hanoi</code></pre>
       <li><strong>Docs:</strong> <a href="https://cursive-ide.com/userguide/repl.html">Cursive REPL</a> and <a href="https://cursive-ide.com/userguide/deps.html">Cursive Deps</a>.</li>
     </ul>
   </details>
+</section>
+
+<!-- WHY CLOJURE -->
+<section id="why-clojure" class="card" aria-labelledby="h-why-clojure">
+  <h2 id="h-why-clojure">Why Clojure, from what you just saw</h2>
+  <ul>
+    <li>In <a href="scratch/01_one_million.clj"><code>01_one_million.clj</code></a> and <a href="scratch/02b_vehicle_fit.clj"><code>02b_vehicle_fit.clj</code></a>, plain <code>clojure.core</code> sampled the real files and then called <code>dispatch-order!</code> and <code>decide-vehicle</code> on a picked row inside the same REPL session.</li>
+    <li>In <a href="scratch/01_one_million.clj"><code>01_one_million.clj</code></a> and <a href="scratch/02a_capacity_hold.clj"><code>02a_capacity_hold.clj</code></a>, Babashka (<code>bb -e</code>) ran the same <code>frequencies</code> and <code>min</code>/<code>max</code> checks straight from the shell without waiting for a JVM.</li>
+    <li>The honest cost is the time to learn Clojure's idioms and the cold JVM startup when a fresh process launches.</li>
+  </ul>
 </section>
 
 </main>
