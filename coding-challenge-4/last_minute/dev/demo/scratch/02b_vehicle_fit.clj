@@ -5,7 +5,7 @@
 ;;               evaluate each form inside (comment ...) one at a time. The comment
 ;;               block itself evaluates to nil.
 ;; Run time:     under 1 second (calculations over committed JSON)
-;; Outputs:      recorded against source baseline a283444, scratch uncommitted
+;; Outputs:      recorded against source baseline a283444, committed in bf8b2bd
 
 (ns demo.vehicle-fit
   (:require [jsonista.core :as json]
@@ -29,7 +29,7 @@
    :glossary {:chargeable-weight "larger of actual weight and volumetric weight, in grams"
               :ban-window        "start-inclusive, end-exclusive minutes from midnight when trucks cannot enter the zone"
               :road-access       ":alley restricts delivery to vehicles with allowed-in-alley? true"}}
-  ;; => (baseline a283444, scratch uncommitted) {:fn vf/decide-vehicle, :args [board parcel-map], :input {...}, :output {...}, :glossary {...}}
+  ;; => (baseline a283444, committed in bf8b2bd) {:fn vf/decide-vehicle, :args [board parcel-map], :input {...}, :output {...}, :glossary {...}}
 
   ;; 2. LOOK AT THE DATA: inspect raw data/ext/vehicle-fit-boards.json with clojure.core.
   (let [raw   (json/read-value (slurp "data/ext/vehicle-fit-boards.json")
@@ -42,7 +42,7 @@
      :caps-positive?  (every? #(pos? (get-in % [:vehicles :motorbike :max_chargeable_g])) raw)
      :windows-valid?  (every? (fn [[s e]] (and (<= 0 s) (< s e) (<= e 1440))) wins)
      :latest-moto-cap (get-in (last raw) [:vehicles :motorbike :max_chargeable_g])})
-  ;; => (baseline a283444, scratch uncommitted) {:board-count 3, :dates ["2018-08-01" "2019-09-26" "2026-01-15"], :dates-ordered? true, :caps-positive? true, :windows-valid? true, :latest-moto-cap 20000}
+  ;; => (baseline a283444, committed in bf8b2bd) {:board-count 3, :dates ["2018-08-01" "2019-09-26" "2026-01-15"], :dates-ordered? true, :caps-positive? true, :windows-valid? true, :latest-moto-cap 20000}
 
   ;; Inspect the 2026-01-15 city truck-ban windows in HH:MM format (start-inclusive, end-exclusive).
   ;; Note boundary: heavy threshold is >= 2,000,000 g in Hà Nội and >= 2,500,000 g in Hồ Chí Minh.
@@ -54,29 +54,29 @@
                     :heavy-threshold-g (:heavy-threshold-g cfg)
                     :light-windows     (mapv fmt-w (get-in cfg [:windows :light]))
                     :heavy-windows     (mapv fmt-w (get-in cfg [:windows :heavy]))})))
-  ;; => (baseline a283444, scratch uncommitted) {"hà nội" {:decision "01/2026/QĐ-UBND", :heavy-threshold-g 2000000, :light-windows ["06:00-09:00" "16:00-19:30"], :heavy-windows ["06:00-21:00"]}, "hồ chí minh" {:decision "23/2019/QĐ-UBND", :heavy-threshold-g 2500000, :light-windows ["06:00-09:00" "16:00-20:00"], :heavy-windows ["06:00-22:00"]}}
+  ;; => (baseline a283444, committed in bf8b2bd) {"hà nội" {:decision "01/2026/QĐ-UBND", :heavy-threshold-g 2000000, :light-windows ["06:00-09:00" "16:00-19:30"], :heavy-windows ["06:00-21:00"]}, "hồ chí minh" {:decision "23/2019/QĐ-UBND", :heavy-threshold-g 2500000, :light-windows ["06:00-09:00" "16:00-20:00"], :heavy-windows ["06:00-22:00"]}}
 
   ;; 3. PICK ONE ROW: 60 kg Hà Nội parcel on the 2026-01-15 board at 07:30 inside the ban zone.
   ;; same data, same REPL, now the production function
   ;; Why: 60 kg exceeds the 20 kg motorbike cap, so it needs a truck, and 07:30 sits inside 06:00-09:00.
   ;; Prediction: {:decision :flag, :reason :truck-ban-active}.
   (def board-2026 (ext-data/vehicle-fit-board-on (ext-data/load-ext-data "data/ext") "2026-07-05"))
-  ;; => (baseline a283444, scratch uncommitted) #'demo.vehicle-fit/board-2026
+  ;; => (baseline a283444, committed in bf8b2bd) #'demo.vehicle-fit/board-2026
 
   (def parcel-60kg
     {:city "Hà Nội" :chargeable-weight-g 60000 :actual-weight-g 60000
      :dimensions {:length-cm 80 :width-cm 60 :height-cm 50}
      :road-access :main :departure-hour-min [7 30] :in-ban-zone? true :linehaul-km 6})
-  ;; => (baseline a283444, scratch uncommitted) #'demo.vehicle-fit/parcel-60kg
+  ;; => (baseline a283444, committed in bf8b2bd) #'demo.vehicle-fit/parcel-60kg
 
   (vf/decide-vehicle board-2026 parcel-60kg)
-  ;; => (baseline a283444, scratch uncommitted) {:decision :flag, :reason :truck-ban-active}
+  ;; => (baseline a283444, committed in bf8b2bd) {:decision :flag, :reason :truck-ban-active}
 
   ;; 4. CHANGE ONE THING: change ONLY departure time from [7 30] to [11 0] (outside the ban window).
   ;; Prediction: {:decision :assign, :vehicle :vehicle/truck}.
   (select-keys (vf/decide-vehicle board-2026 (assoc parcel-60kg :departure-hour-min [11 0]))
                [:decision :vehicle])
-  ;; => (baseline a283444, scratch uncommitted) {:decision :assign, :vehicle :vehicle/truck}
+  ;; => (baseline a283444, committed in bf8b2bd) {:decision :assign, :vehicle :vehicle/truck}
 
   ;; Optional data-only rule change: raise ONLY the motorbike cap from 20 kg to 30 kg for a 25 kg parcel.
   ;; Prediction: flips from :vehicle/truck under 20 kg cap to :vehicle/motorbike under 30 kg cap.
@@ -88,7 +88,7 @@
                     (assoc-in [:vehicles :vehicle/motorbike :max-actual-g] 30000))]
     {:cap-20kg (:vehicle (vf/decide-vehicle board-2026 p25))
      :cap-30kg (:vehicle (vf/decide-vehicle board30 p25))})
-  ;; => (baseline a283444, scratch uncommitted) {:cap-20kg :vehicle/truck, :cap-30kg :vehicle/motorbike}
+  ;; => (baseline a283444, committed in bf8b2bd) {:cap-20kg :vehicle/truck, :cap-30kg :vehicle/motorbike}
 
   ;; 5. NOT SHOWN: a third van tier, multi-stop tour planning, or reloading a modified JSON file from disk.
   )

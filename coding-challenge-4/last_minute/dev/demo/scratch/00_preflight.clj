@@ -5,7 +5,7 @@
 ;;               evaluate each form inside (comment ...) one at a time. The comment
 ;;               block itself evaluates to nil.
 ;; Run time:     under 2 seconds after the REPL is warm
-;; Outputs:      recorded against source baseline a283444, scratch uncommitted
+;; Outputs:      recorded against source baseline a283444, committed in bf8b2bd
 
 (ns demo.preflight
   (:require [clojure.java.io :as io]
@@ -22,7 +22,7 @@
    :expected    {:clojure "1.12.7" :java "25.0.2"}
    :glossary    {:alias "a deps.edn flag that adds extra libraries to the classpath"
                  :rules "the parsed map built from the 7 judge data files in ../data"}}
-  ;; => (baseline a283444, scratch uncommitted) {:working-dir "coding-challenge-4/last_minute", :aliases "-A:test:ext-http:ext-routing", :expected {:clojure "1.12.7", :java "25.0.2"}, :glossary {...}}
+  ;; => (baseline a283444, committed in bf8b2bd) {:working-dir "coding-challenge-4/last_minute", :aliases "-A:test:ext-http:ext-routing", :expected {:clojure "1.12.7", :java "25.0.2"}, :glossary {...}}
 
   ;; 2. LOOK AT THE DATA: inspect runtime versions and raw files on disk with clojure.core.
   {:clojure  (clojure-version)
@@ -31,14 +31,14 @@
    :data-7   (count (.listFiles (io/file "../data")))
    :ext-data (count (.listFiles (io/file "data/ext")))
    :load-gz? (.exists (io/file "../load/orders-1m.jsonl.gz"))}
-  ;; => (baseline a283444, scratch uncommitted) {:clojure "1.12.7", :java "25.0.2", :dir-name "last_minute", :data-7 7, :ext-data 8, :load-gz? true}
+  ;; => (baseline a283444, committed in bf8b2bd) {:clojure "1.12.7", :java "25.0.2", :dir-name "last_minute", :data-7 7, :ext-data 8, :load-gz? true}
 
   ;; List the 7 judge data files and their byte sizes.
   (->> (.listFiles (io/file "../data"))
        (map (fn [f] [(.getName f) (.length f)]))
        (sort-by first)
        vec)
-  ;; => (baseline a283444, scratch uncommitted) [["capacity.json" 595] ["fees.json" 852] ["fuel-prices.json" 456] ["mapping.csv" 942] ["provinces.json" 1054] ["regions.json" 1583] ["roads.json" 1449]]
+  ;; => (baseline a283444, committed in bf8b2bd) [["capacity.json" 595] ["fees.json" 852] ["fuel-prices.json" 456] ["mapping.csv" 942] ["provinces.json" 1054] ["regions.json" 1583] ["roads.json" 1449]]
 
   ;; 3. PICK ONE ROW: load ../data once and verify the rule table counts.
   ;; same data, same REPL, now the production function
@@ -50,7 +50,7 @@
      :fuel-boards     (count (:boards (:fuel-index rules)))
      :merger-date     (str (:merger-date rules))
      :roads-date      (str (:roads-date rules))})
-  ;; => (baseline a283444, scratch uncommitted) {:provinces 63, :capacity-boards 2, :fuel-boards 3, :merger-date "2025-07-01", :roads-date "2025-09-01"}
+  ;; => (baseline a283444, committed in bf8b2bd) {:provinces 63, :capacity-boards 2, :fuel-boards 3, :merger-date "2025-07-01", :roads-date "2025-09-01"}
 
   ;; 4. CHANGE ONE THING: check the local map-file search order used by routing_demo.clj:162-170.
   ;; Prediction: reports which of CC4_OSM_PBF, .map-cache/hanoi-center.osm.pbf, or national map exists.
@@ -58,7 +58,7 @@
     {:env-var-set?   (boolean (and env-pbf (.exists (io/file env-pbf))))
      :hanoi-center?  (.exists (io/file ".map-cache/hanoi-center.osm.pbf"))
      :vietnam-full?  (.exists (io/file ".map-cache/vietnam-261209.osm.pbf"))})
-  ;; => (baseline a283444, scratch uncommitted) {:env-var-set? false, :hanoi-center? false, :vietnam-full? false}
+  ;; => (baseline a283444, committed in bf8b2bd) {:env-var-set? false, :hanoi-center? false, :vietnam-full? false}
 
   ;; 5. NOT SHOWN: starting a network port, importing OpenStreetMap graphs, or Python setup.
   )

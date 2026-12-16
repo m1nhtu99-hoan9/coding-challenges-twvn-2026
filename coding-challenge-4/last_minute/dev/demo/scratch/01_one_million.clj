@@ -5,7 +5,7 @@
 ;;               evaluate each form inside (comment ...) one at a time. The comment
 ;;               block itself evaluates to nil.
 ;; Run time:     under 2 seconds for a 10,000-row streaming sample
-;; Outputs:      recorded against source baseline a283444, scratch uncommitted
+;; Outputs:      recorded against source baseline a283444, committed in bf8b2bd
 
 (ns demo.one-million
   (:require [clojure.java.io :as io]
@@ -36,7 +36,7 @@
    :glossary {:chargeable-weight "max(actual weight_g, ceil(L*W*H / 5))"
               :pickup-slip       "when a hub is full on order day, pickup moves to the next day with room"
               :duplicate         "a repeated order_id in the same run; replays first output, books 0 g"}}
-  ;; => (baseline a283444, scratch uncommitted) {:fn dispatch/dispatch-order!, :args [rules state parsed-order], :output {...}, :glossary {...}}
+  ;; => (baseline a283444, committed in bf8b2bd) {:fn dispatch/dispatch-order!, :args [rules state parsed-order], :output {...}, :glossary {...}}
 
   ;; 2. LOOK AT THE DATA: stream the first 10,000 rows from ../load/orders-1m.jsonl.gz with clojure.core.
   ;; Scope: all numbers below describe the first 10,000 rows only (not all 1,000,000).
@@ -54,13 +54,13 @@
        :weight-g-stats {:min (first ws) :median (nth ws 5000) :max (last ws)}
        :with-dims      (count (filter #(contains? % "length_cm") rows))
        :zero-weight    (count (filter #(zero? (get % "weight_g" -1)) rows))}))
-  ;; => (baseline a283444, scratch uncommitted) {:sample-rows 10000, :unique-ids 9580, :duplicates 420, :dates {"2025-11-11" 10000}, :weight-g-stats {:min 0, :median 2505, :max 5000}, :with-dims 1981, :zero-weight 49}
+  ;; => (baseline a283444, committed in bf8b2bd) {:sample-rows 10000, :unique-ids 9580, :duplicates 420, :dates {"2025-11-11" 10000}, :weight-g-stats {:min 0, :median 2505, :max 5000}, :with-dims 1981, :zero-weight 49}
 
   ;; Inspect 3 sample rows from the start of ../load/orders-1m.jsonl.gz.
   (with-open [gz (GZIPInputStream. (io/input-stream "../load/orders-1m.jsonl.gz"))
               r  (io/reader gz)]
     (into [] (comp (take 3) (map json/read-value)) (line-seq r)))
-  ;; => (baseline a283444, scratch uncommitted) [{"order_id" "sale-0000001", "created_at" "2025-11-11", "weight_g" 1882, "from" {"ward" "Tân Phú", "district" "Đồng Xoài", "province" "Bình Phước"}, "to" {"ward" "Hàng Đào", "district" "Hoàn Kiếm", "province" "Hà Nội"}, "length_cm" 37, "width_cm" 10, "height_cm" 7} ...]
+  ;; => (baseline a283444, committed in bf8b2bd) [{"order_id" "sale-0000001", "created_at" "2025-11-11", "weight_g" 1882, "from" {"ward" "Tân Phú", "district" "Đồng Xoài", "province" "Bình Phước"}, "to" {"ward" "Hàng Đào", "district" "Hoàn Kiếm", "province" "Hà Nội"}, "length_cm" 37, "width_cm" 10, "height_cm" 7} ...]
 
   ;; Quality check on the 10,000-row sample: do any repeated order_ids change their payload?
   (with-open [gz (GZIPInputStream. (io/input-stream "../load/orders-1m.jsonl.gz"))
@@ -71,11 +71,11 @@
        :duplicate-id-groups (count dups)
        :changed-payloads    (count (filter #(> (count (set (val %))) 1) dups))
        :example-dup-id      (key (first dups))}))
-  ;; => (baseline a283444, scratch uncommitted) {:sample-rows 10000, :duplicate-id-groups 405, :changed-payloads 0, :example-dup-id "sale-0005539"}
+  ;; => (baseline a283444, committed in bf8b2bd) {:sample-rows 10000, :duplicate-id-groups 405, :changed-payloads 0, :example-dup-id "sale-0005539"}
 
   ;; Same data outside the JVM with Babashka (run from last_minute/):
   ;;   mise exec -- bb -e '(with-open [r (clojure.java.io/reader (java.util.zip.GZIPInputStream. (clojure.java.io/input-stream "../load/orders-1m.jsonl.gz")))] (let [rows (into [] (comp (take 10000) (map #(cheshire.core/parse-string % true))) (line-seq r))] {:rows (count rows) :dups (- (count rows) (count (set (map :order_id rows)))) :dates (frequencies (map :created_at rows))}))'
-  ;; => (baseline a283444, scratch uncommitted) {:rows 10000, :dups 420, :dates {"2025-11-11" 10000}}
+  ;; => (baseline a283444, committed in bf8b2bd) {:rows 10000, :dups 420, :dates {"2025-11-11" 10000}}
 
   ;; 3. PICK ONE ROW: quote row 1 from ../load/orders-1m.jsonl.gz against ../load/data.
   ;; same data, same REPL, now the production function
@@ -88,7 +88,7 @@
                            r  (io/reader gz)]
                  (json/read-value (first (line-seq r)) mapper))]
     (dispatch/dispatch-order! rules state (norm/parse-order raw)))
-  ;; => (baseline a283444, scratch uncommitted) {:duplicate false, :chargeable_g 1882, :lane "CROSS_REGION", :pickup_date "2025-11-11", :reason nil, :total 53000, :order_id "sale-0000001", :status "quoted", :promised_date "2025-11-17", :distance_km 1515, :base 50000, :surcharge 3000}
+  ;; => (baseline a283444, committed in bf8b2bd) {:duplicate false, :chargeable_g 1882, :lane "CROSS_REGION", :pickup_date "2025-11-11", :reason nil, :total 53000, :order_id "sale-0000001", :status "quoted", :promised_date "2025-11-17", :distance_km 1515, :base 50000, :surcharge 3000}
 
   ;; 4. CHANGE ONE THING: resend row 1 with 10x weight (changed payload) and verify full replay equality.
   ;; Prediction: retry equals (assoc first-q :duplicate true) across every field.
@@ -103,7 +103,7 @@
                                           (norm/parse-order (update raw :weight_g * 10)))]
     {:exact-replay? (= retry-q (assoc first-q :duplicate true))
      :duplicate     [(:duplicate first-q) (:duplicate retry-q)]})
-  ;; => (baseline a283444, scratch uncommitted) {:exact-replay? true, :duplicate [false true]}
+  ;; => (baseline a283444, committed in bf8b2bd) {:exact-replay? true, :duplicate [false true]}
 
   ;; Optional check on ../data (20 kg Bình Dương hub on 2025-06-30) through the production writer:
   ;; Proves a duplicate takes 0 g (all 3 stay on 2025-06-30), while a distinct 15 kg order C slips across merger day to 2025-07-01.
@@ -120,7 +120,7 @@
      :with-new-id    (run [(assoc base :order_id "A" :weight_g 15000)
                            (assoc base :order_id "C" :weight_g 15000)
                            (assoc base :order_id "B" :weight_g 5000)])})
-  ;; => (baseline a283444, scratch uncommitted) {:with-duplicate ["2025-06-30" "2025-06-30" "2025-06-30"], :with-new-id ["2025-06-30" "2025-07-01" "2025-06-30"]}
+  ;; => (baseline a283444, committed in bf8b2bd) {:with-duplicate ["2025-06-30" "2025-06-30" "2025-06-30"], :with-new-id ["2025-06-30" "2025-07-01" "2025-06-30"]}
 
   ;; 5. NOT SHOWN: full 1,000,000-order wall-clock timing (run ./run.sh in terminal) and the unbuilt 20,000,000-order multi-machine design.
   )

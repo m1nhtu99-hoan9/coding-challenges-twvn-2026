@@ -5,7 +5,7 @@
 ;;               evaluate each form inside (comment ...) one at a time. The comment
 ;;               block itself evaluates to nil.
 ;; Run time:     under 2 seconds (loopback Jetty 12 starts and stops inside run-demo!)
-;; Outputs:      recorded against source baseline a283444, scratch uncommitted
+;; Outputs:      recorded against source baseline a283444, committed in bf8b2bd
 
 (ns demo.capacity-hold
   (:require [jsonista.core :as json]
@@ -31,7 +31,7 @@
             409 {:status "expired|rejected-no-capacity|rejected-account-cap|rejected-conflict" :hold_id str}
             400 [{:error "invalid_request" :fields map}
                  {:error "invalid_vehicle|invalid_weight_g|unknown_hub_or_board|malformed_json"}]}}}
-  ;; => (baseline a283444, scratch uncommitted) {"POST /holds" {:req {...}, :resp {201 {...}, 200 {...}, 409 {...}, 400 [...]}}}
+  ;; => (baseline a283444, committed in bf8b2bd) {"POST /holds" {:req {...}, :resp {201 {...}, 200 {...}, 409 {...}, 400 [...]}}}
 
   ;; Endpoints 2-3: POST /holds/book and POST /holds/release.
   '{"POST /holds/book"
@@ -44,7 +44,7 @@
      :resp {200 {:status "released" :hold_id str} 404 {:status "rejected-not-found" :hold_id str}
             409 {:status "rejected-already-booked|rejected-expired" :hold_id str}
             400 [{:error "invalid_request" :fields map} {:error "invalid_vehicle|unknown_hub_or_board|malformed_json"}]}}}
-  ;; => (baseline a283444, scratch uncommitted) {"POST /holds/book" {...}, "POST /holds/release" {...}}
+  ;; => (baseline a283444, committed in bf8b2bd) {"POST /holds/book" {...}, "POST /holds/release" {...}}
 
   ;; Endpoints 4-6: GET /hub-state, POST /quote-preview, and GET /health.
   '{"GET /hub-state"
@@ -57,7 +57,7 @@
      :resp {200 [{:status "preview" :order_id str :lane str :total int} {:status "rejected" :order_id str :reason str}]
             400 [{:error "invalid_request" :fields map} {:error "malformed_json"}]}}
     "GET /health" {:resp {200 {:status "ok"}}}}
-  ;; => (baseline a283444, scratch uncommitted) {"GET /hub-state" {...}, "POST /quote-preview" {...}, "GET /health" {...}}
+  ;; => (baseline a283444, committed in bf8b2bd) {"GET /hub-state" {...}, "POST /quote-preview" {...}, "GET /health" {...}}
 
   ;; Domain glossary for capacity holds.
   {:hub-day-budget "daily grams a hub can accept on one date (from capacity.json)"
@@ -66,7 +66,7 @@
    :confirmed      "permanent booked grams counted against the hub-day budget"
    :expired        "a hold past expires_at; swept lazily on the next command"
    :volatile       "X-Hold-Durability: volatile-in-memory; state lives in atoms and resets on restart"}
-  ;; => (baseline a283444, scratch uncommitted) {:hub-day-budget "...", :held "...", :booked "...", :confirmed "...", :expired "...", :volatile "..."}
+  ;; => (baseline a283444, committed in bf8b2bd) {:hub-day-budget "...", :held "...", :booked "...", :confirmed "...", :expired "...", :volatile "..."}
 
   ;; 2. LOOK AT THE DATA: inspect raw ../data/capacity.json and data/ext/capacity-hold-policy.json.
   (let [mapper (json/object-mapper {:decode-key-fn true})
@@ -82,7 +82,7 @@
      :retired-on-merger (vec (sort (remove (set (keys (:motorbike_kg_per_day b2)))
                                            (keys (:motorbike_kg_per_day b1)))))
      :moto-kg-stats     {:min (first m1) :median (nth m1 (quot (count m1) 2)) :max (last m1)}})
-  ;; => (baseline a283444, scratch uncommitted) {:policy {:hold_duration_s 900, :overbook_percent 0, :backfill_expired false, :max_active_holds_per_account 10}, :boards ["2025-06-01" "2025-07-01"], :board-1-hubs 6, :board-2-hubs 4, :retired-on-merger [:Bình Dương :Quảng Nam], :moto-kg-stats {:min 20, :median 40, :max 60}}
+  ;; => (baseline a283444, committed in bf8b2bd) {:policy {:hold_duration_s 900, :overbook_percent 0, :backfill_expired false, :max_active_holds_per_account 10}, :boards ["2025-06-01" "2025-07-01"], :board-1-hubs 6, :board-2-hubs 4, :retired-on-merger [:Bình Dương :Quảng Nam], :moto-kg-stats {:min 20, :median 40, :max 60}}
 
   ;; Inspect the exact hub and day that run-demo! races (first board, first motorbike hub).
   (let [rules (sdata/load-rules "../data")
@@ -92,11 +92,11 @@
      :hub            hub
      :budget-g       weight-g
      :why-chosen     "first board, first motorbike hub; 16 shops each ask for the full 60,000 g"})
-  ;; => (baseline a283444, scratch uncommitted) {:effective-from "2025-06-01", :hub "hồ chí minh", :budget-g 60000, :why-chosen "first board, first motorbike hub; 16 shops each ask for the full 60,000 g"}
+  ;; => (baseline a283444, committed in bf8b2bd) {:effective-from "2025-06-01", :hub "hồ chí minh", :budget-g 60000, :why-chosen "first board, first motorbike hub; 16 shops each ask for the full 60,000 g"}
 
   ;; Same data outside the JVM with Babashka (run from last_minute/):
   ;;   mise exec -- bb -e '(let [b (first (cheshire.core/parse-string (slurp "../data/capacity.json") true)) m (vals (:motorbike_kg_per_day b))] {:effective (:effective_from b) :hubs (count m) :min-kg (apply min m) :max-kg (apply max m)})'
-  ;; => (baseline a283444, scratch uncommitted) {:effective "2025-06-01", :hubs 6, :min-kg 20, :max-kg 60}
+  ;; => (baseline a283444, committed in bf8b2bd) {:effective "2025-06-01", :hubs 6, :min-kg 20, :max-kg 60}
 
   ;; 3. PICK ONE ROW: race 16 shops for the 60,000 g slot on a fresh loopback Jetty 12 server.
   ;; same data, same REPL, now the production function
@@ -111,7 +111,7 @@
                          (= "booked" (get-in race [:book :body :status]))
                          (= (get-in winner [:body :hold_id]) (get-in race [:book :body :hold_id])))
      :rows-g        (mapv #(row (get race %)) [:before :held :after])})
-  ;; => (baseline a283444, scratch uncommitted) {:outcomes {[409 "rejected-no-capacity"] 15, [201 "held"] 1}, :book-matches? true, :rows-g [[60000 0 0] [0 60000 0] [0 0 60000]]}
+  ;; => (baseline a283444, committed in bf8b2bd) {:outcomes {[409 "rejected-no-capacity"] 15, [201 "held"] 1}, :book-matches? true, :rows-g [[60000 0 0] [0 60000 0] [0 0 60000]]}
 
   ;; 4. CHANGE ONE THING: step through hold -> replay -> book -> replay-after-book -> rival shop in explicit order.
   ;; Helper for deterministic Ring handler calls (no port bind, fixed clock t=1000).
@@ -123,7 +123,7 @@
                      :headers {"content-type" "application/json"}
                      :body (ByteArrayInputStream. bs)})]
           [(:status r) (:status (json/read-value (:body r) mapper))]))))
-  ;; => (baseline a283444, scratch uncommitted) #'demo.capacity-hold/post-json
+  ;; => (baseline a283444, committed in bf8b2bd) #'demo.capacity-hold/post-json
 
   ;; Safe to resend: creates a fresh handler each time and runs the 5 steps in strict sequential let order.
   ;; Prediction: [201 "held"], [201 "held"], [200 "booked"], [200 "booked"], [409 "rejected-no-capacity"].
@@ -135,7 +135,7 @@
         r4   (post-json h "/holds" (assoc slot :hold_id "h1" :weight_g 60000))
         r5   (post-json h "/holds" (assoc slot :hold_id "h2" :weight_g 1000))]
     [[:first-hold r1] [:replay-held r2] [:book r3] [:replay-booked r4] [:rival-shop r5]])
-  ;; => (baseline a283444, scratch uncommitted) [[:first-hold [201 "held"]] [:replay-held [201 "held"]] [:book [200 "booked"]] [:replay-booked [200 "booked"]] [:rival-shop [409 "rejected-no-capacity"]]]
+  ;; => (baseline a283444, committed in bf8b2bd) [[:first-hold [201 "held"]] [:replay-held [201 "held"]] [:book [200 "booked"]] [:replay-booked [200 "booked"]] [:rival-shop [409 "rejected-no-capacity"]]]
 
   ;; 5. NOT SHOWN: server commit order inside the race, optional multi-replica ownership (421), overload shedding (503), and durable disk persistence.
   )

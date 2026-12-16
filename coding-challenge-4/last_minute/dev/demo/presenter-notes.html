@@ -388,7 +388,7 @@ mise exec -- bb bench:load --with-oracle</code></pre>
   <h2 id="h-scene-2c">2c. Messy addresses</h2>
   <p class="slot"><span class="slot-label">Say:</span> Is a conflicting address safe?</p>
   <p class="slot"><span class="slot-label">Answer:</span> When the district and ward disagree, the rule-based parser refuses to guess. It returns <code>:fallback</code>, meaning a person checks it, instead of sending the parcel to the wrong place.</p>
-  <p class="slot"><span class="slot-label">Data first:</span> Sample the 42-case labelled panel (15 post-merger, 33 auto vs 9 fallback, 21 alley vs 21 main) in <a href="scratch/02c_addresses.clj"><code>dev/demo/scratch/02c_addresses.clj</code></a>.</p>
+  <p class="slot"><span class="slot-label">Data first:</span> Sample the 42-case labelled panel (15 post-merger, 33 auto vs 9 fallback, 21 alley vs 21 main) in <a href="scratch/02c_addresses.clj"><code>dev/demo/scratch/02c_addresses.clj</code></a>, or compare rules vs Python via <code>libpython-clj2</code> in <a href="scratch/02c_addresses_python.clj"><code>dev/demo/scratch/02c_addresses_python.clj</code></a>.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Scene 2c code">Copy</button>
     <pre><code data-lang="clojure">(def gaz (anlp/load-gazetteer "../data" "data/ext"))
