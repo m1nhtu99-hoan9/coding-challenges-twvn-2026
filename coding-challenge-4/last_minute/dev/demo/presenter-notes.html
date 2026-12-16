@@ -267,7 +267,7 @@ details ul {
     <pre><code data-lang="clojure">[(clojure-version) (System/getProperty "java.version") (System/getProperty "user.dir")]
 (require '[last-minute.coding-challenge-4.shell.data :as sdata]
          '[last-minute.coding-challenge-4.core.dispatch :as dispatch]
-         '[last-minute.coding-challenge-4.ext.http-ring :as http]
+         '[last-minute.coding-challenge-4.ext.http-demo :as http-demo]
          '[last-minute.coding-challenge-4.ext.data :as ext-data]
          '[last-minute.coding-challenge-4.ext.vehicle-fit :as vf]
          '[last-minute.coding-challenge-4.ext.address-nlp :as anlp]
@@ -326,7 +326,7 @@ mise exec -- bb bench:load --with-oracle</code></pre>
   <p class="slot"><span class="slot-label">Answer:</span> Per-hub atom serialization grants one HTTP 201 hold, rejects 15 with HTTP 409, and books the winner.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Scene 2a code">Copy</button>
-    <pre><code data-lang="clojure">(def race (http/run-demo! "../data"))
+    <pre><code data-lang="clojure">(def race (http-demo/run-demo! "../data"))
 (let [w (filterv #(= 201 (:status %)) (:shops race))
       row (juxt :remaining_g :active_held_g :confirmed_g)]
   {:winner-held? (and (= 1 (count w)) (= "held" (get-in (first w) [:body :status])))
@@ -339,10 +339,10 @@ mise exec -- bb bench:load --with-oracle</code></pre>
   <details>
     <summary>Drill-down: idempotency, Act 4, http_ring.clj map, and make-monotonic-clock</summary>
     <ul>
-      <li><strong>What <code>run-demo!</code> prints and returns (<code><a href="../../src/last_minute/coding_challenge_4/ext/http_ring.clj">src/.../ext/http_ring.clj</a>:645–737</code>, source prediction, not run):</strong> Prints First start, First finish, Winner client windows (not server commit order), outcome counts, <code>POST /holds/book</code>, and <code>/hub-state</code> Before/Held/After rows with <code>volatile-in-memory</code>; returns <code>{:shops :book :before :held :after}</code>.</li>
-      <li><strong>Idempotency vs lost update:</strong> Zero remaining alone misses two distinct <code>201</code>s; verify sole winner status <code>"held"</code> and all 15 losers <code>409 "rejected-no-capacity"</code>. Replaying an identical <code>hold_id</code> returns <code>201</code> only while held; once booked, the same request returns <code>200</code> (<code><a href="../../src/last_minute/coding_challenge_4/ext/capacity_hold.clj">src/.../ext/capacity_hold.clj</a>:180–186,222–234</code>, <code>http_ring.clj:423–430</code>). Multiple <code>201</code>s skip booking (<code>:book</code> nil, <code>http_ring.clj:718–728</code>).</li>
+      <li><strong>What <code>run-demo!</code> prints and returns (<code><a href="../../src/last_minute/coding_challenge_4/ext/http_demo.clj">src/.../ext/http_demo.clj</a>:41–133</code>, source prediction, not run):</strong> Prints First start, First finish, Winner client windows (not server commit order), outcome counts, <code>POST /holds/book</code>, and <code>/hub-state</code> Before/Held/After rows with <code>volatile-in-memory</code>; returns <code>{:shops :book :before :held :after}</code>.</li>
+      <li><strong>Idempotency vs lost update:</strong> Zero remaining alone misses two distinct <code>201</code>s; verify sole winner status <code>"held"</code> and all 15 losers <code>409 "rejected-no-capacity"</code>. Replaying an identical <code>hold_id</code> returns <code>201</code> only while held; once booked, the same request returns <code>200</code> (<code><a href="../../src/last_minute/coding_challenge_4/ext/capacity_hold.clj">src/.../ext/capacity_hold.clj</a>:180–186,222–234</code>, <code>http_ring.clj:419–426</code>). Multiple <code>201</code>s skip booking (<code>:book</code> nil, <code>http_demo.clj:114–124</code>).</li>
       <li><strong>Headers &amp; Act 4:</strong> <code>run-demo!</code> stops Jetty and omits response headers; use <code>bb ext:serve</code> + <code>curl -i</code> for <code>X-Hold-Durability</code>. Act 4 (<code><a href="../../src/last_minute/coding_challenge_4/ext/story_demo.clj">src/.../ext/story_demo.clj</a>:118–180</code>) fixes the clock, never books, and prints 4 adversarial checks (409/400/409/404). Recorded load study (<code><a href="../../docs/experiments/http-load-and-replicas.md">docs/experiments/http-load-and-replicas.md</a></code>): static hub ownership avoided overbooking in measured cases; random routing overbooked up to <code>1.63x</code>.</li>
-      <li><strong><code>http_ring.clj</code> (816 lines, 9 responsibilities) &amp; <code>make-monotonic-clock</code> (<code>67–76</code>):</strong> Jump to 3 stops: <code>capacity_hold.clj:137–248</code>, <code>http_ring.clj:313–328,501–521</code>, and <code>675–737</code>. Cursive's <code>fn</code> warning does not prove emitted code or CI failure; unhinted <code>Math/max</code> risks reflection (<code>bb.edn:58–60</code> fails on warnings); Clojure <code>1.12.7</code> <code>FnInvokers.java:250–255</code> explains <code>IFn$LLL</code> vs boxed dispatch (inference, not compiled). Clamping blocks rollback (<code>t</code>/<code>t+900</code>/<code>t+899</code> test at <code><a href="../../test-ext/last_minute/coding_challenge_4/ext_capacity_hold_adversarial_test.clj">test-ext/.../ext_capacity_hold_adversarial_test.clj</a>:63–84</code>) but freezes expiry during backward NTP steps; forward jumps make holds eligible for lazy <code>sweep-expired</code> (no timer).</li>
+      <li><strong><code>http_ring.clj</code> (694 lines, 8 responsibilities) &amp; <code>make-monotonic-clock</code> (<code>63–72</code>):</strong> Jump to 3 stops: <code>capacity_hold.clj:137–248</code>, <code>http_ring.clj:309–324,497–517</code>, and <code>http_demo.clj:71–133</code>. Cursive's <code>fn</code> warning does not prove emitted code or CI failure; unhinted <code>Math/max</code> risks reflection (<code>bb.edn:58–60</code> fails on warnings); Clojure <code>1.12.7</code> <code>FnInvokers.java:250–255</code> explains <code>IFn$LLL</code> vs boxed dispatch (inference, not compiled). Clamping blocks rollback (<code>t</code>/<code>t+900</code>/<code>t+899</code> test at <code><a href="../../test-ext/last_minute/coding_challenge_4/ext_capacity_hold_adversarial_test.clj">test-ext/.../ext_capacity_hold_adversarial_test.clj</a>:63–84</code>) but freezes expiry during backward NTP steps; forward jumps make holds eligible for lazy <code>sweep-expired</code> (no timer).</li>
     </ul>
   </details>
 </section>
@@ -460,8 +460,8 @@ mise exec -- bb ext:routing-demo --city hanoi</code></pre>
     <button type="button" class="copy-btn" aria-label="Copy Recovery code">Copy</button>
     <pre><code data-lang="clojure">(require '[clojure.edn :as edn] '[clojure.repl.deps :as deps])
 (deps/add-libs (-> "deps.edn" slurp edn/read-string :aliases :ext-http :extra-deps))
-(require '[last-minute.coding-challenge-4.ext.http-ring :as http])
-(def race (http/run-demo! "../data"))</code></pre>
+(require '[last-minute.coding-challenge-4.ext.http-demo :as http-demo])
+(def race (http-demo/run-demo! "../data"))</code></pre>
   </div>
   <p class="slot"><span class="slot-label">Expect:</span> Libs, <code>nil</code>, then race output.</p>
   <p class="slot"><span class="slot-label">If it breaks:</span> Run <code>ext:demo</code> in terminal.</p>

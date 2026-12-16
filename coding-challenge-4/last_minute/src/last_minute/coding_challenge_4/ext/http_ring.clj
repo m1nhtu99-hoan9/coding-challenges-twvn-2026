@@ -17,7 +17,7 @@
   An optional shared assignment table plus `:replica-id` limits a replica to the hubs the
   table gives it; other hubs answer `421 hub_not_owned`.
 
-  Actions: `start-server!`, `stop-server!`, `run-demo!`, `-main`, and HTTP request
+  Actions: `start-server!`, `stop-server!`, `-main`, and HTTP request
   handling; `make-monotonic-clock` and `make-handler` allocate stateful closures.
   Calculations: `registry-hub-keys`, `assignment-owned-hubs`, `parse-serve-args`."
   (:require [clojure.java.io :as io]
@@ -41,13 +41,9 @@
             [last-minute.coding-challenge-4.ext.capacity-hold :as hold]
             [last-minute.coding-challenge-4.shell.data :as data])
   (:import [java.io ByteArrayInputStream ByteArrayOutputStream InputStream]
-           [java.net URI]
-           [java.net.http HttpClient HttpClient$Version HttpRequest HttpRequest$BodyPublishers
-            HttpResponse HttpResponse$BodyHandlers]
            [java.nio ByteBuffer]
            [java.nio.charset CodingErrorAction StandardCharsets]
-           [java.time Duration]
-           [java.util.concurrent CountDownLatch Executors Future Semaphore]
+           [java.util.concurrent Semaphore]
            [java.util.concurrent.atomic AtomicLong LongAdder]
            [org.HdrHistogram Histogram Recorder]
            [org.eclipse.jetty.server Server ServerConnector]
@@ -619,126 +615,11 @@
   (when server
     (.stop server)))
 
-(defn- demo-post [base path body]
-  (-> (HttpRequest/newBuilder (URI/create (str base path)))
-      (.timeout (Duration/ofSeconds 5))
-      (.header "Content-Type" "application/json")
-      (.POST (HttpRequest$BodyPublishers/ofString (json/write-value-as-string body)))
-      (.build)))
-
-(defn- race-shops! [send! base slot weight-g shop-count]
-  (with-open [pool (Executors/newVirtualThreadPerTaskExecutor)]
-    (let [start (CountDownLatch. 1)
-          submit (fn [i]
-                   (let [shop (str "shop-" i)
-                         req (demo-post base "/holds" (assoc slot :account_id shop
-                                                            :hold_id (str "demo-race-" i)
-                                                            :weight_g weight-g))]
-                     (.submit pool ^Callable
-                              (fn []
-                                (.await start)
-                                (assoc (send! req) :account_id shop)))))
-          tasks (try (mapv submit (range shop-count))
-                     (finally (.countDown start)))]
-      (mapv #(.get ^Future %) tasks))))
-
-(defn- print-race! [shops winner]
-  (let [first-start (apply min-key :start-ns shops)
-        first-finish (apply min-key :end-ns shops)
-        origin (:start-ns first-start)
-        span (- (apply max (map :end-ns shops)) origin)
-        column (fn [t] (quot (* 24 (- t origin)) span))
-        overlap (- (:end-ns first-finish) (apply max (map :start-ns shops)))]
-    (println "POST /holds | client request windows (microseconds from first start)")
-    (doseq [[label {:keys [account_id status start-ns end-ns] :as shop}]
-            [["First start" first-start] ["First finish" first-finish] ["Winner" winner]]
-            :when shop]
-      (let [left (column start-ns)
-            width (max 1 (- (column end-ns) left))
-            bar (str (.repeat " " (int left)) (.repeat "=" (int width)))]
-        (println (format "  %-12s %-7s HTTP %d [%-24s] %6d .. %6d"
-                         label account_id status bar
-                         (quot (- start-ns origin) 1000) (quot (- end-ns origin) 1000)))))
-    (println (if (pos? overlap)
-               (format "All %d client requests overlapped for %.3f ms." (count shops) (/ overlap 1e6))
-               "No interval covered all client requests.")
-             "Not shown: server commit order.")
-    (let [outcomes (for [{:keys [status body]} shops]
-                     [status (or (:status body) (:error body))])]
-      (doseq [[[code reason] n] (sort (frequencies outcomes))]
-        (println (format "  %2d x HTTP %d %s" n code reason))))))
-
-(defn- print-capacity! [phase {:keys [remaining_g active_held_g confirmed_g effective_capacity_g]}]
-  (println (format "  %-14s %10d %10d %10d %10d" phase remaining_g active_held_g
-                   confirmed_g effective_capacity_g)))
-
-(defn run-demo!
-  "Races 16 shops for the last motorbike slot on a fresh loopback Jetty server.
-  Prints client timings and hub snapshots, then returns the HTTP evidence for REPL
-  inspection. Only a unique winning hold is booked. Stops the server before returning."
-  [data-dir]
-  (let [rules (data/load-rules data-dir)
-        board (first (:boards (:capacity-index rules)))
-        [hub weight-g] (first (:motorbike-g board))
-        day (str (:effective-from board))
-        slot {:vehicle "motorbike" :hub hub :day day}
-        shop-count 16
-        mapper (json/object-mapper {:decode-key-fn true})
-        srv (start-server! rules {:port 0})]
-    (try
-      (with-open [client (-> (HttpClient/newBuilder)
-                            (.version HttpClient$Version/HTTP_1_1)
-                            (.connectTimeout (Duration/ofSeconds 5))
-                            (.build))]
-        (let [base (str "http://127.0.0.1:" (:port srv))
-              send! (fn [^HttpRequest req]
-                      (let [start (System/nanoTime)
-                            ^HttpResponse response (.send client req (HttpResponse$BodyHandlers/ofString))
-                            end (System/nanoTime)]
-                        {:start-ns start :end-ns end :status (.statusCode response)
-                         :body (json/read-value (.body response) mapper)}))
-              state-req (-> (HttpRequest/newBuilder
-                             (URI/create (str base "/hub-state?vehicle=motorbike&hub="
-                                              (java.net.URLEncoder/encode ^String hub "UTF-8")
-                                              "&day=" day)))
-                            (.timeout (Duration/ofSeconds 5))
-                            (.build))
-              snapshot! (fn []
-                          (let [{:keys [status body]} (send! state-req)]
-                            (when-not (= 200 status)
-                              (throw (ex-info "GET /hub-state failed. Check the demo hub and day."
-                                              {:slot slot :status status :body body})))
-                            body))
-              before (snapshot!)]
-          (println (format "Jetty 12 | %s on %s | %d shops each request %d g by motorbike"
-                           hub day shop-count weight-g))
-          (let [shops (race-shops! send! base slot weight-g shop-count)
-                held (snapshot!)
-                winners (filterv #(= 201 (:status %)) shops)
-                winner (when (= 1 (count winners)) (first winners))
-                hold-id (get-in winner [:body :hold_id])
-                book (when hold-id
-                       (send! (demo-post base "/holds/book" (assoc slot :hold_id hold-id))))
-                after (when book (snapshot!))]
-            (print-race! shops winner)
-            (if book
-              (println (format "POST /holds/book | %s (%s) | HTTP %d %s"
-                               (:account_id winner) hold-id (:status book)
-                               (or (get-in book [:body :status]) (get-in book [:body :error]))))
-              (println "Booking skipped: expected one winning hold ID. Check POST /holds."))
-            (println "\nGET /hub-state (grams) |" (:durability before))
-            (println (format "  %-14s %10s %10s %10s %10s"
-                             "Phase" "Remaining" "Held" "Confirmed" "Capacity"))
-            (print-capacity! "Before race" before)
-            (print-capacity! "After holds" held)
-            (when after (print-capacity! "After booking" after))
-            {:shops shops :book book :before before :held held :after after})))
-      (finally
-        (stop-server! srv)))))
-
 (def ^:private usage
   (str "Usage: clojure -M:ext-http -m last-minute.coding-challenge-4.ext.http-ring "
-       "demo [data-dir] | serve [port] [data-dir] [--metrics] [--assignment <file> --replica-id <id>] [--max-in-flight <n>]"))
+       "serve [port] [data-dir] [--metrics] [--assignment <file> --replica-id <id>] [--max-in-flight <n>]\n"
+       "The race demo moved: run `mise exec -- bb ext:demo` or "
+       "`clojure -M:ext-http -m last-minute.coding-challenge-4.ext.http-demo [data-dir]`."))
 
 (defn parse-serve-args
   "Parses `serve` arguments into `{:port :data-dir :metrics? :assignment-path :replica-id :max-in-flight}`.
@@ -784,14 +665,13 @@
 
 (defn -main
   "CLI entrypoint for the capacity-hold HTTP adapter.
-  Supports `\"demo\" [data-dir]` (runs `run-demo!` and calls `shutdown-agents`) and
-  `\"serve\" [port] [data-dir] [flags]` (see `parse-serve-args`; binds `127.0.0.1:port` and
+  Supports `\"serve\" [port] [data-dir] [flags]` (see `parse-serve-args`; binds `127.0.0.1:port` and
   blocks indefinitely on `@(promise)`). An assignment file is a JSON array of
   `{\"vehicle\", \"hub\", \"replica\"}` objects, validated by `assignment-owned-hubs` before
-  the server binds. Prints usage and exits with status 2 for bad arguments or any other `cmd`."
+  the server binds. Prints usage and exits with status 2 for bad arguments or any other `cmd`.
+  The race demo lives in `ext.http-demo`."
   [& [cmd & args]]
   (case cmd
-    "demo" (do (run-demo! (or (first args) "../data")) (shutdown-agents))
     "serve" (let [{:keys [port data-dir metrics? assignment-path replica-id max-in-flight]}
                   (try (parse-serve-args args)
                        (catch Exception e

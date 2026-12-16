@@ -100,8 +100,8 @@ In `bb ext:demo`, compare the first shop to finish with the shop that won the ho
 To inspect the responses in a Cursive REPL, start it in `last_minute` with the `:ext-http` alias:
 
 ```clojure
-(require '[last-minute.coding-challenge-4.ext.http-ring :as http])
-(def race (http/run-demo! "../data"))
+(require '[last-minute.coding-challenge-4.ext.http-demo :as http-demo])
+(def race (http-demo/run-demo! "../data"))
 (:shops race) ; All 16 hold responses in submission order
 (:book race)  ; Booking response for the winning hold
 ```
