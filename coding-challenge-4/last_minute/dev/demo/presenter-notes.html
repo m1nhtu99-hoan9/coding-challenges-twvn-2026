@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CC4 Presenter Notes</title>
+<title>Coding Challenge 4 presenter notes</title>
 <!--
 VIEW SPEC
 decision:      Presenter, live on stage, decides the next thing to say or run within 5 seconds of glancing at the notes.
@@ -11,30 +11,32 @@ reader:        Presenter on a second screen or split beside Cursive; audience kn
 order:         0 Preflight -> Scene 1 (1M judged run and 20M design) -> Scene 2 (2a capacity-hold race, 2b vehicle fit, 2c addresses, 2d routing, 2e promises) -> Recovery.
 evidence:      Repo source, docs, and recorded runs; every claim labelled recorded run (with revision), source prediction, or not run inside each card's drill-down.
 controls:      Top contents links (<a href="#...">); native <details> drill-downs (closed by default); per-block Copy <button> with clipboard + textarea fallback and aria-live status. No tabs, no toggles.
-code blocks:   Inline dependency-free Clojure and shell syntax tokenizer using :root tokens (>= 4.5:1 contrast on --code-bg); plain readable text with JS off; <= 8 lines per block.
-look:          One column, max 72ch, >= 18px body, >= 16px code, dark-on-light, visible focus-visible, prefers-reduced-motion, 200% zoom reflow, no external assets, no gradients.
+code blocks:   Inline dependency-free Clojure and shell syntax tokenizer using :root tokens (>= 8:1 contrast on --code-bg); plain readable text with JS off; <= 8 lines per block.
+look:          One column, max 72ch, >= 18px body, >= 16px code, dark palette from Thomas's editor theme (Mayukai Mirage Gruvbox Darktooth + #A78BFA accent), every text token >= 8:1 on its background, visible focus-visible, prefers-reduced-motion, 200% zoom reflow, no external assets, no gradients.
 verification:  Word counts and code line counts checked; visible prose scored with w-thomas-score --reader team-in-public; live browser check owned separately.
 hand-off:      decision/evidence/interaction -> w-engineering-design; look/tokenizer -> self (tokens.md); prose -> w-thomas (team-in-public).
 -->
 <style>
 :root {
-  --canvas: #F8F9FA;
-  --surface: #FFFFFF;
-  --code-bg: #EFF2F6;
-  --ink: #111827;
-  --ink-muted: #4B5563;
-  --ink-on-fill: #FFFFFF;
-  --select: #1D4ED8;
-  --attention: #B45309;
-  --border: #6B7280;
-  --border-subtle: #CBD5E1;
-  --focus: #1D4ED8;
-  --tok-comment: #4B5563;
-  --tok-string: #166534;
-  --tok-keyword: #6D28D9;
-  --tok-number: #9A3412;
-  --tok-head: #1D4ED8;
-  --tok-flag: #9A3412;
+  color-scheme: dark;
+  /* Contrast on --code-bg / --surface: ink 15.1 / 12.9, muted 10.6 / 9.1, select 9.8 / 8.4, tokens >= 8.4. */
+  --canvas: #1B171D;
+  --surface: #242124;
+  --code-bg: #151217;
+  --ink: #EDE4F7;
+  --ink-muted: #CDBDE3;
+  --ink-on-fill: #1D2021;
+  --select: #C4B1FF;
+  --attention: #FAD272;
+  --border: #725A90;
+  --border-subtle: #57466B;
+  --focus: #A78BFA;
+  --tok-comment: #BDAEA0;
+  --tok-string: #C8D86A;
+  --tok-keyword: #C4B1FF;
+  --tok-number: #F0A6C0;
+  --tok-head: #9FD0C2;
+  --tok-flag: #FFB070;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -247,7 +249,7 @@ details ul {
       <li><a href="#scene-2b">2b Fit</a></li>
       <li><a href="#scene-2c">2c Address</a></li>
       <li><a href="#scene-2d">2d Route</a></li>
-      <li><a href="#scene-2e">2e ETA</a></li>
+      <li><a href="#scene-2e">2e Promise</a></li>
       <li><a href="#recovery">Recovery</a></li>
     </ul>
   </nav>
@@ -260,8 +262,8 @@ details ul {
 <!-- 0 PREFLIGHT -->
 <section id="preflight" class="card" aria-labelledby="h-preflight">
   <h2 id="h-preflight">0. Preflight</h2>
-  <p class="slot"><span class="slot-label">Say:</span> Is the classpath ready?</p>
-  <p class="slot"><span class="slot-label">Answer:</span> Launch a Read-Eval-Print Loop (REPL) in <code>last_minute/</code> with <code>-A:test:ext-http:ext-routing</code> so Muuntaja loads and <code>http</code> binds.</p>
+  <p class="slot"><span class="slot-label">Say:</span> Can the REPL (Read-Eval-Print Loop) load every demo library?</p>
+  <p class="slot"><span class="slot-label">Answer:</span> Start the REPL in <code>last_minute/</code> with the aliases <code>test</code>, <code>ext-http</code> and <code>ext-routing</code>. Without <code>ext-http</code>, the web library Muuntaja is missing and the <code>http-demo</code> require fails.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Preflight code">Copy</button>
     <pre><code data-lang="clojure">[(clojure-version) (System/getProperty "java.version") (System/getProperty "user.dir")]
@@ -274,15 +276,15 @@ details ul {
          '[last-minute.coding-challenge-4.ext.routing-promise :as rprom])</code></pre>
   </div>
   <p class="slot"><span class="slot-label">Expect:</span> <code>1.12.7</code>, <code>25.0.2</code>, <code>last_minute</code>, <code>nil</code>.</p>
-  <p class="slot"><span class="slot-label">If it breaks:</span> Set <code>-A:test:ext-http:ext-routing</code>.</p>
-  <p class="slot"><span class="slot-label">Not shown:</span> Port bind, map load, Python.</p>
+  <p class="slot"><span class="slot-label">If it breaks:</span> Restart the REPL with those three aliases.</p>
+  <p class="slot"><span class="slot-label">Not shown:</span> Starting the web server, loading road maps, Python.</p>
   <details>
-    <summary>Drill-down: Cursive config, Muuntaja failure, and Python check</summary>
+    <summary>More: Cursive setup, the Muuntaja error, Python</summary>
     <ul>
-      <li><strong>Why <code>No such namespace: http</code> happened (source prediction, IDE UI not run):</strong> Starting with <code>-A:test</code> omits <code>:ext-http</code> (<code><a href="../../deps.edn">deps.edn</a></code>). Missing <code>muuntaja/core</code> aborts <code>require</code> before binding <code>http</code>.</li>
-      <li><strong>Cold setup:</strong> Open <code>deps.edn</code>; sync <code>test</code>, <code>ext-http</code>, <code>ext-routing</code> in Clojure Deps; run Local Deps REPL in <strong>Debug</strong> from <code>last_minute/</code> (needed for <code>../data</code> and eager <code><a href="../../src/last_minute/coding_challenge_4/ext/capacity_hold.clj">src/.../ext/capacity_hold.clj</a>:34</code>) with JDK <code>25.0.2</code>.</li>
+      <li><strong>Why <code>No such namespace: http</code> happened (read from the code; not tried in IntelliJ):</strong> Starting with <code>-A:test</code> omits <code>:ext-http</code> (<code><a href="../../deps.edn">deps.edn</a></code>). Missing <code>muuntaja/core</code> aborts <code>require</code> before binding <code>http</code>.</li>
+      <li><strong>Cold setup:</strong> Open <code>deps.edn</code>; sync <code>test</code>, <code>ext-http</code>, <code>ext-routing</code> in Clojure Deps; run Local Deps REPL in <strong>Debug</strong> from <code>last_minute/</code> (needed for <code>../data</code> and eager <code><a href="../../src/last_minute/coding_challenge_4/ext/capacity_hold.clj">src/.../ext/capacity_hold.clj</a>:34</code>) with Java <code>25.0.2</code>.</li>
       <li><strong>Test aliases:</strong> <code>:test</code> adds <code>test/</code> only; <code><a href="../../bb.edn">bb.edn</a>:48,118,178</code> pairs <code>:test</code> with <code>:ext-http-test</code>, <code>:ext-routing-test</code>, and <code>:ext-address-nlp-test</code>.</li>
-      <li><strong>Python NLP (separate REPL or terminal):</strong> Use <code>-A:test:ext-address-nlp</code> and check <code>(keys (apy/init-python!))</code> after requiring <code>ext.address-nlp-python</code> as <code>apy</code> (source prediction, not run). Cold prep: <code><a href="../../docs/reproduce.md">docs/reproduce.md</a>:120–150</code>.</li>
+      <li><strong>Python address model (separate REPL or terminal):</strong> Use <code>-A:test:ext-address-nlp</code> and check <code>(keys (apy/init-python!))</code> after requiring <code>ext.address-nlp-python</code> as <code>apy</code> (read from the code, not run). Cold prep: <code><a href="../../docs/reproduce.md">docs/reproduce.md</a>:120–150</code>.</li>
       <li><strong>REPL safety:</strong> Never run <code>ext.story-demo/-main</code> (<code>shutdown-agents</code>) or <code>ext.routing-demo/-main</code> (<code>System/exit</code>) in a reusable REPL.</li>
     </ul>
   </details>
@@ -290,31 +292,31 @@ details ul {
 
 <!-- SCENE 1: 1M JUDGED RUN AND 20M DESIGN -->
 <section id="scene-1" class="card" aria-labelledby="h-scene-1">
-  <h2 id="h-scene-1">1. 1M run and 20M design</h2>
-  <p class="slot"><span class="slot-label">Say:</span> Does 1M finish under 60 s, and what changes at 20M?</p>
-  <p class="slot"><span class="slot-label">Answer:</span> One writer clears 1M in recorded runs; no 20M run exists, so 20M stays unbuilt design.</p>
+  <h2 id="h-scene-1">1. One million orders, and the 20 million plan</h2>
+  <p class="slot"><span class="slot-label">Say:</span> Can one program price a million orders in under a minute? What changes at 20 million?</p>
+  <p class="slot"><span class="slot-label">Answer:</span> Yes. Recorded runs took about 11 s. Nobody has run 20 million orders; that part is a written design.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Scene 1 code">Copy</button>
     <pre><code data-lang="sh"># Setup outside timer (from last_minute/)
 ./run.sh --setup-only
-# Time decompressed AC-09 run
+# Time the official 1M run (brief rule AC-09: unzip first)
 tmp=$(mktemp -d)
 gzip -dc ../load/orders-1m.jsonl.gz &gt; "$tmp/orders.jsonl"
 time ./run.sh ../load/data &lt; "$tmp/orders.jsonl" &gt; "$tmp/quotes.jsonl"
-# Helper (gzip inside timer; oracle outside timer)
+# Same run, then compare against an independent Python version
 mise exec -- bb bench:load --with-oracle</code></pre>
   </div>
-  <p class="slot"><span class="slot-label">Expect:</span> 1,000,000 lines, under 60 s, <code>320e51cf...</code>.</p>
-  <p class="slot"><span class="slot-label">If it breaks:</span> Run worked examples.</p>
-  <p class="slot"><span class="slot-label">Not shown:</span> Any 20M run or merger slips.</p>
+  <p class="slot"><span class="slot-label">Expect:</span> 1,000,000 output lines, under 60 s, and an output fingerprint (SHA-256) starting <code>320e51cf</code>.</p>
+  <p class="slot"><span class="slot-label">If it breaks:</span> Run <code>bb test:worked-examples</code> to check the 19 examples from the brief.</p>
+  <p class="slot"><span class="slot-label">Not shown:</span> A 20 million run, or orders that cross the merger date.</p>
   <details>
-    <summary>Drill-down: recorded runs, 20M design, and Quận 1 / Bình Dương counterexamples</summary>
+    <summary>More: recorded runs, the 20 million plan, two worked examples</summary>
     <ul>
-      <li><strong>Recorded runs (<code><a href="../../docs/reproduce.md">docs/reproduce.md</a></code>, not rerun here):</strong> <code>11.02 s</code> at rev <code>08466b1</code> and <code>10.90 s</code> at rev <code>252b01e</code>, both matching Python <code>oracle.py</code> SHA-256 <code>320e51cf545064a5dffeca3ee675c464a0993f5bda454452ba33aecde0d613a4</code>. Official scope: 19 blocks / 22 orders, judge scenarios, required tests, AC-09 decompressed 60 s budget, live rule change, and written 20M design.</li>
-      <li><strong>Load-file coverage gap (<code><a href="../../docs/experiments/explain-a-quote-cost.md">docs/experiments/explain-a-quote-cost.md</a>:51</code>):</strong> <code>orders-1m.jsonl</code> has 0 merger-crossing slips (all dated <code>2025-11-11</code>) and 0 changed-payload duplicates among 49,884 retries.</li>
-      <li><strong>20M design (unbuilt, <code><a href="../../docs/decisions/0007-from-1m-to-20m-orders.md">docs/decisions/0007-from-1m-to-20m-orders.md</a></code>):</strong> Stateless pricing parallelizes on identical rule data. One active writer owns first results and hub bookings; a standby needs a replicated log and fencing against two active writers. If partitioned: deduplicate by <code>order_id</code> <em>before</em> hub routing (a repeat can name another hub), allocate in arrival order per post-merger hub, and restore global output order.</li>
-      <li><strong>Duplicate counterexample (source prediction, not run; <code><a href="../../src/last_minute/coding_challenge_4/shell/stream.clj">src/.../shell/stream.clj</a>:77–85</code>, <code><a href="../../src/last_minute/coding_challenge_4/core/dispatch.clj">src/.../core/dispatch.clj</a>:78–104</code>):</strong> Bình Dương 20 kg hub on <code>2025-06-30</code> with fresh <code>(dispatch/make-stream-state rules)</code>: <code>A 15 kg</code>, retry <code>A 1 kg</code>, <code>B 5 kg</code> keeps B on <code>2025-06-30</code> (retry takes 0 g and equals <code>(assoc first-quote :duplicate true)</code>); changing only the second ID to <code>C</code> slips B to <code>2025-07-01</code>.</li>
-      <li><strong>Quận 1 merger counterexample (source prediction, not run; <code>../data/mapping.csv:3–4</code>, <code><a href="../../src/last_minute/coding_challenge_4/core/pricing.clj">src/.../core/pricing.clj</a>:37–96</code>):</strong> Two distinct 35 kg orders on <code>2025-06-30</code> from Bến Nghé to Bến Thành (both Quận 1, 60 kg hub): second slips to <code>2025-07-01</code> yet both stay <code>LOCAL</code> at <code>226,000 VND</code>. Change second <code>created_at</code> to <code>2025-07-01</code> with fresh state: new wards (Sài Gòn vs Bến Thành) give <code>SAME_PROVINCE</code> at <code>303,000 VND</code>.</li>
+      <li><strong>Recorded runs (<code><a href="../../docs/reproduce.md">docs/reproduce.md</a></code>, not rerun here):</strong> <code>11.02 s</code> at commit <code>08466b1</code> and <code>10.90 s</code> at <code>252b01e</code>. Both outputs have the same SHA-256 fingerprint, <code>320e51cf545064a5dffeca3ee675c464a0993f5bda454452ba33aecde0d613a4</code>, as <code>oracle.py</code>: a separate Python version of the pricing rules, written only to check ours. The brief judges the 19 worked examples (22 orders), the judges' scenarios, required tests, the 1M run within 60 s, a live rule change, and the written 20M design.</li>
+      <li><strong>What the 1M file does not test (<code><a href="../../docs/experiments/explain-a-quote-cost.md">docs/experiments/explain-a-quote-cost.md</a>:51</code>):</strong> Every order in <code>orders-1m.jsonl</code> is dated <code>2025-11-11</code>, so none crosses the merger date. The file repeats 49,884 order IDs, and none of the repeats changes its content.</li>
+      <li><strong>20M plan (not built, <code><a href="../../docs/decisions/0007-from-1m-to-20m-orders.md">docs/decisions/0007-from-1m-to-20m-orders.md</a></code>):</strong> Pricing has no shared state, so many machines can price in parallel from the same rule files. Bookings need one active writer per hub. A standby writer needs a copy of the booking log and a guard that stops two writers being active at once. If the work is split across machines: drop repeated <code>order_id</code>s <em>before</em> choosing a hub (a repeat can name a different hub), book each hub in arrival order, then put the output back in input order.</li>
+      <li><strong>Repeated-order example (read from the code, not run; <code><a href="../../src/last_minute/coding_challenge_4/shell/stream.clj">src/.../shell/stream.clj</a>:77–85</code>, <code><a href="../../src/last_minute/coding_challenge_4/core/dispatch.clj">src/.../core/dispatch.clj</a>:78–104</code>):</strong> Bình Dương 20 kg hub on <code>2025-06-30</code> with fresh <code>(dispatch/make-stream-state rules)</code>: <code>A 15 kg</code>, retry <code>A 1 kg</code>, <code>B 5 kg</code> keeps B on <code>2025-06-30</code> (retry takes 0 g and equals <code>(assoc first-quote :duplicate true)</code>). Change only the second ID to <code>C</code> and B moves to <code>2025-07-01</code>.</li>
+      <li><strong>Quận 1 merger example (read from the code, not run; <code>../data/mapping.csv:3–4</code>, <code><a href="../../src/last_minute/coding_challenge_4/core/pricing.clj">src/.../core/pricing.clj</a>:37–96</code>):</strong> Two distinct 35 kg orders on <code>2025-06-30</code> from Bến Nghé to Bến Thành (both Quận 1, 60 kg hub): the second moves to <code>2025-07-01</code>, yet both stay <code>LOCAL</code> at <code>226,000 VND</code>. Change second <code>created_at</code> to <code>2025-07-01</code> with fresh state: new wards (Sài Gòn vs Bến Thành) give <code>SAME_PROVINCE</code> at <code>303,000 VND</code>.</li>
     </ul>
   </details>
 </section>
@@ -322,8 +324,8 @@ mise exec -- bb bench:load --with-oracle</code></pre>
 <!-- SCENE 2A: CAPACITY-HOLD RACE -->
 <section id="scene-2a" class="card" aria-labelledby="h-scene-2a">
   <h2 id="h-scene-2a">2a. Capacity-hold race</h2>
-  <p class="slot"><span class="slot-label">Say:</span> When 16 shops grab one slot, who wins?</p>
-  <p class="slot"><span class="slot-label">Answer:</span> Per-hub atom serialization grants one HTTP 201 hold, rejects 15 with HTTP 409, and books the winner.</p>
+  <p class="slot"><span class="slot-label">Say:</span> Sixteen shops ask for the hub's last 60 kg at the same moment. Who gets it?</p>
+  <p class="slot"><span class="slot-label">Answer:</span> Exactly one. Each hub keeps its capacity in one Clojure atom, which applies one change at a time. One shop gets <code>201</code> (held), fifteen get <code>409</code> (no capacity left), and the winner then books.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Scene 2a code">Copy</button>
     <pre><code data-lang="clojure">(def race (http-demo/run-demo! "../data"))
@@ -333,16 +335,17 @@ mise exec -- bb bench:load --with-oracle</code></pre>
    :book-id-ok?  (= (get-in (first w) [:body :hold_id]) (get-in race [:book :body :hold_id]))
    :rows         (mapv #(row (get race %)) [:before :held :after])})</code></pre>
   </div>
-  <p class="slot"><span class="slot-label">Expect:</span> 1 <code>201</code>, 15 <code>409</code>, <code>200 booked</code>, matching rows.</p>
-  <p class="slot"><span class="slot-label">If it breaks:</span> Run <code>ext:demo</code> in terminal.</p>
-  <p class="slot"><span class="slot-label">Not shown:</span> Server commit order or durability.</p>
+  <p class="slot"><span class="slot-label">Expect:</span> One <code>201</code>, fifteen <code>409</code>, then <code>200 booked</code>. The 60 kg moves from remaining to held to confirmed.</p>
+  <p class="slot"><span class="slot-label">If it breaks:</span> Run <code>bb ext:demo</code> in a terminal.</p>
+  <p class="slot"><span class="slot-label">Not shown:</span> Which request the server handled first, and whether holds survive a restart (they do not).</p>
   <details>
-    <summary>Drill-down: idempotency, Act 4, http_ring.clj map, and make-monotonic-clock</summary>
+    <summary>More: repeated requests, story demo step 4, the clock</summary>
     <ul>
-      <li><strong>What <code>run-demo!</code> prints and returns (<code><a href="../../src/last_minute/coding_challenge_4/ext/http_demo.clj">src/.../ext/http_demo.clj</a>:41–133</code>, source prediction, not run):</strong> Prints First start, First finish, Winner client windows (not server commit order), outcome counts, <code>POST /holds/book</code>, and <code>/hub-state</code> Before/Held/After rows with <code>volatile-in-memory</code>; returns <code>{:shops :book :before :held :after}</code>.</li>
-      <li><strong>Idempotency vs lost update:</strong> Zero remaining alone misses two distinct <code>201</code>s; verify sole winner status <code>"held"</code> and all 15 losers <code>409 "rejected-no-capacity"</code>. Replaying an identical <code>hold_id</code> returns <code>201</code> only while held; once booked, the same request returns <code>200</code> (<code><a href="../../src/last_minute/coding_challenge_4/ext/capacity_hold.clj">src/.../ext/capacity_hold.clj</a>:180–186,222–234</code>, <code>http_ring.clj:419–426</code>). Multiple <code>201</code>s skip booking (<code>:book</code> nil, <code>http_demo.clj:114–124</code>).</li>
-      <li><strong>Headers &amp; Act 4:</strong> <code>run-demo!</code> stops Jetty and omits response headers; use <code>bb ext:serve</code> + <code>curl -i</code> for <code>X-Hold-Durability</code>. Act 4 (<code><a href="../../src/last_minute/coding_challenge_4/ext/story_demo.clj">src/.../ext/story_demo.clj</a>:118–180</code>) fixes the clock, never books, and prints 4 adversarial checks (409/400/409/404). Recorded load study (<code><a href="../../docs/experiments/http-load-and-replicas.md">docs/experiments/http-load-and-replicas.md</a></code>): static hub ownership avoided overbooking in measured cases; random routing overbooked up to <code>1.63x</code>.</li>
-      <li><strong><code>http_ring.clj</code> (694 lines, 8 responsibilities) &amp; <code>make-monotonic-clock</code> (<code>63–72</code>):</strong> Jump to 3 stops: <code>capacity_hold.clj:137–248</code>, <code>http_ring.clj:309–324,497–517</code>, and <code>http_demo.clj:71–133</code>. Cursive's <code>fn</code> warning does not prove emitted code or CI failure; unhinted <code>Math/max</code> risks reflection (<code>bb.edn:58–60</code> fails on warnings); Clojure <code>1.12.7</code> <code>FnInvokers.java:250–255</code> explains <code>IFn$LLL</code> vs boxed dispatch (inference, not compiled). Clamping blocks rollback (<code>t</code>/<code>t+900</code>/<code>t+899</code> test at <code><a href="../../test-ext/last_minute/coding_challenge_4/ext_capacity_hold_adversarial_test.clj">test-ext/.../ext_capacity_hold_adversarial_test.clj</a>:63–84</code>) but freezes expiry during backward NTP steps; forward jumps make holds eligible for lazy <code>sweep-expired</code> (no timer).</li>
+      <li><strong>What <code>run-demo!</code> prints and returns (<code><a href="../../src/last_minute/coding_challenge_4/ext/http_demo.clj">src/.../ext/http_demo.clj</a>:41–133</code>):</strong> For the first shop to start, the first to finish and the winner, it prints when each request left and returned, as seen by the client. That is not the order the server handled them. Then it prints the outcome counts, the booking, and the hub's capacity before the race, after the holds, and after booking. Capacity lives in memory only. It returns <code>{:shops :book :before :held :after}</code>.</li>
+      <li><strong>Repeated requests and double booking:</strong> A final balance of zero does not prove one winner: two <code>201</code>s would also end at zero. So check for exactly one <code>"held"</code> winner and fifteen <code>409 "rejected-no-capacity"</code>. Sending the same <code>hold_id</code> again returns <code>201</code> while it is held and <code>200</code> once it is booked (<code><a href="../../src/last_minute/coding_challenge_4/ext/capacity_hold.clj">src/.../ext/capacity_hold.clj</a>:180–186,222–234</code>, <code>http_ring.clj:419–426</code>). Multiple <code>201</code>s skip booking (<code>:book</code> nil, <code>http_demo.clj:114–124</code>).</li>
+      <li><strong>Headers and story demo step 4:</strong> <code>run-demo!</code> stops Jetty before returning, so it cannot show response headers. To see <code>X-Hold-Durability</code>, run <code>bb ext:serve</code> and call it with <code>curl -i</code>. <code>bb ext:story-demo</code> runs five short steps. Step 4 (<code><a href="../../src/last_minute/coding_challenge_4/ext/story_demo.clj">src/.../ext/story_demo.clj</a>:118–180</code>) fixes the clock, never books, and tries four bad requests (expect 409, 400, 409, 404). In the recorded load study (<code><a href="../../docs/experiments/http-load-and-replicas.md">docs/experiments/http-load-and-replicas.md</a></code>), sending each hub's requests to one fixed server never overbooked; sending them to random servers overbooked by up to <code>1.63x</code>.</li>
+      <li><strong>Where to look in the code:</strong> the hold rules in <code>capacity_hold.clj:137–248</code>, the routes in <code>http_ring.clj:309–324,497–517</code>, the race in <code>http_demo.clj:71–133</code>.</li>
+      <li><strong>The clock, <code>make-monotonic-clock</code> (<code>http_ring.clj:63–72</code>):</strong> time never goes backwards here. A system clock correction cannot bring an expired hold back to life; <code>bb test:http</code> runs that case in <code><a href="../../test-ext/last_minute/coding_challenge_4/ext_capacity_hold_adversarial_test.clj">test-ext/.../ext_capacity_hold_adversarial_test.clj</a>:63–84</code>. The cost: while the clock is corrected backwards, holds stop expiring until real time catches up. Expired holds are removed on the next request, not by a timer. Cursive suggests replacing <code>reify</code> with <code>fn</code>. Nobody has tried that here. A <code>Math/max</code> without type hints causes a reflection warning, and <code>bb test:http</code> fails on those.</li>
     </ul>
   </details>
 </section>
@@ -351,7 +354,7 @@ mise exec -- bb bench:load --with-oracle</code></pre>
 <section id="scene-2b" class="card" aria-labelledby="h-scene-2b">
   <h2 id="h-scene-2b">2b. Vehicle fit</h2>
   <p class="slot"><span class="slot-label">Say:</span> Does the parcel fit a motorbike?</p>
-  <p class="slot"><span class="slot-label">Answer:</span> Dated boards flag rush-hour trucks and flip assignment from data alone.</p>
+  <p class="slot"><span class="slot-label">Answer:</span> A dated rules file picks the vehicle. It flags trucks inside a rush-hour ban zone, and editing one number in the file changes the choice without a code change.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Scene 2b code">Copy</button>
     <pre><code data-lang="clojure">(def board (ext-data/vehicle-fit-board-on (ext-data/load-ext-data "data/ext") "2026-07-05"))
@@ -362,15 +365,15 @@ mise exec -- bb bench:load --with-oracle</code></pre>
  :cap-20kg    (:vehicle (vf/decide-vehicle board b25))
  :cap-30kg    (:vehicle (vf/decide-vehicle (-> board (assoc-in [:vehicles :vehicle/motorbike :max-chargeable-g] 30000) (assoc-in [:vehicles :vehicle/motorbike :max-actual-g] 30000)) b25))}</code></pre>
   </div>
-  <p class="slot"><span class="slot-label">Expect:</span> <code>:truck-ban-active</code>, truck, then motorbike.</p>
-  <p class="slot"><span class="slot-label">If it breaks:</span> Check directory is <code>last_minute</code>.</p>
-  <p class="slot"><span class="slot-label">Not shown:</span> Van tier or tours.</p>
+  <p class="slot"><span class="slot-label">Expect:</span> At 07:30, <code>:truck-ban-active</code>. At 11:00, a truck. The 25 kg parcel needs a truck under the 20 kg motorbike limit and fits a motorbike at 30 kg.</p>
+  <p class="slot"><span class="slot-label">If it breaks:</span> Check the REPL's working directory is <code>last_minute</code>.</p>
+  <p class="slot"><span class="slot-label">Not shown:</span> Vans, and routes with several stops.</p>
   <details>
-    <summary>Drill-down: Act 5 disk reload, alley failure, and proxy limits</summary>
+    <summary>More: story demo step 5, alleys, simplifications</summary>
     <ul>
-      <li><strong>Provenance:</strong> Source prediction (not run) from <code><a href="../../src/last_minute/coding_challenge_4/ext/vehicle_fit.clj">src/.../ext/vehicle_fit.clj</a>:108–173</code> and <code><a href="../../data/ext/vehicle-fit-boards.json">data/ext/vehicle-fit-boards.json</a></code>.</li>
-      <li><strong>In-memory vs Act 5:</strong> REPL updates an in-memory map; Act 5 (<code>story_demo.clj:182–210</code>) writes a temp JSON copy updating both <code>max_chargeable_g</code> and <code>max_actual_g</code> and reloads it.</li>
-      <li><strong>Failure &amp; limit:</strong> Setting <code>:road-access :alley</code> on <code>b60</code> flags <code>:alley-exceeds-motorbike-cap</code>. <code>truck-class-for-weight</code> uses parcel weight as a proxy for truck gross weight and applies inclusive <code>&gt;= 2,500,000 g</code> in HCMC (legal text: <code>&gt; 2,500 kg</code>).</li>
+      <li><strong>Source:</strong> read from the code, not run: <code><a href="../../src/last_minute/coding_challenge_4/ext/vehicle_fit.clj">src/.../ext/vehicle_fit.clj</a>:108–173</code> and <code><a href="../../data/ext/vehicle-fit-boards.json">data/ext/vehicle-fit-boards.json</a></code>.</li>
+      <li><strong>REPL vs story demo step 5:</strong> the REPL code changes a map in memory. Step 5 (<code>story_demo.clj:182–210</code>) writes a temporary copy of the JSON file with both <code>max_chargeable_g</code> and <code>max_actual_g</code> changed, then reloads it.</li>
+      <li><strong>Alleys and simplifications:</strong> Setting <code>:road-access :alley</code> on <code>b60</code> flags <code>:alley-exceeds-motorbike-cap</code>. <code>truck-class-for-weight</code> uses the parcel's weight in place of the truck's total weight, and applies <code>&gt;= 2,500,000 g</code> in HCMC (legal text: <code>&gt; 2,500 kg</code>).</li>
     </ul>
   </details>
 </section>
@@ -379,7 +382,7 @@ mise exec -- bb bench:load --with-oracle</code></pre>
 <section id="scene-2c" class="card" aria-labelledby="h-scene-2c">
   <h2 id="h-scene-2c">2c. Messy addresses</h2>
   <p class="slot"><span class="slot-label">Say:</span> Is a conflicting address safe?</p>
-  <p class="slot"><span class="slot-label">Answer:</span> The deterministic parser abstains on conflicts instead of misrouting the parcel.</p>
+  <p class="slot"><span class="slot-label">Answer:</span> When the district and ward disagree, the rule-based parser refuses to guess. It returns <code>:fallback</code>, meaning a person checks it, instead of sending the parcel to the wrong place.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Scene 2c code">Copy</button>
     <pre><code data-lang="clojure">(def gaz (anlp/load-gazetteer "../data" "data/ext"))
@@ -388,14 +391,14 @@ mise exec -- bb bench:load --with-oracle</code></pre>
  :valid    (select-keys (anlp/parse-deterministic gaz "Q.7, TP.HCM, P. Tân Hưng")
                         [:address :route :reason])}</code></pre>
   </div>
-  <p class="slot"><span class="slot-label">Expect:</span> <code>:fallback</code> vs <code>:auto</code>.</p>
-  <p class="slot"><span class="slot-label">If it breaks:</span> Reload <code>gaz</code> in <code>last_minute/</code>.</p>
-  <p class="slot"><span class="slot-label">Not shown:</span> Python fallback or review queue.</p>
+  <p class="slot"><span class="slot-label">Expect:</span> <code>:fallback</code> for the conflict (Tân Hưng is in Quận 7, not Quận 1), <code>:auto</code> for the valid address.</p>
+  <p class="slot"><span class="slot-label">If it breaks:</span> Run the <code>gaz</code> line again from <code>last_minute/</code>. <code>gaz</code> holds the list of known place names.</p>
+  <p class="slot"><span class="slot-label">Not shown:</span> The Python model, or the queue where a person reviews addresses.</p>
   <details>
-    <summary>Drill-down: Act 1, recorded 42-case eval, and provincial-city limit</summary>
+    <summary>More: story demo step 1, the 42-address test, a known limit</summary>
     <ul>
-      <li><strong>Provenance:</strong> REPL output is a source prediction (not run) from <code><a href="../../src/last_minute/coding_challenge_4/ext/address_nlp.clj">src/.../ext/address_nlp.clj</a>:341–477</code>. Recorded 42-case eval at rev <code>08466b1</code> (<code><a href="../../docs/extensions/address-nlp.md">docs/extensions/address-nlp.md</a></code>): deterministic <code>34/42</code> exact (<code>33</code> auto, <code>0</code> false auto); hybrid Python <code>39/42</code> exact (<code>34</code> auto, <code>0</code> false auto).</li>
-      <li><strong>Act 1 &amp; alleys:</strong> <code>story_demo.clj:36–46</code> runs deterministic parsing on 2 cases (no Python). Only alley markers (<code>ngõ</code>, <code>hẻm</code>, <code>12/34</code>) set <code>:road-access :alley</code>.</li>
+      <li><strong>Source:</strong> the expected output is read from the code (<code><a href="../../src/last_minute/coding_challenge_4/ext/address_nlp.clj">src/.../ext/address_nlp.clj</a>:341–477</code>), not run. Recorded test on 42 real addresses at commit <code>08466b1</code> (<code><a href="../../docs/extensions/address-nlp.md">docs/extensions/address-nlp.md</a></code>): rules only got 34 right, accepted 33 automatically and accepted no wrong ones. With the Python model: 39 right, 34 accepted automatically, no wrong ones accepted.</li>
+      <li><strong>Story demo step 1 and alleys:</strong> <code>story_demo.clj:36–46</code> parses 2 addresses with the rules only (no Python). Only alley markers (<code>ngõ</code>, <code>hẻm</code>, <code>12/34</code>) set <code>:road-access :alley</code>.</li>
       <li><strong>Known limit:</strong> <code>"TP. Thủ Dầu Một, Hồ Chí Minh, P. Bến Nghé"</code> reads <code>TP.</code> as a province tag and still returns <code>:auto</code> for the ward (<code>docs/extensions/address-nlp.md:14</code>).</li>
     </ul>
   </details>
@@ -405,21 +408,21 @@ mise exec -- bb bench:load --with-oracle</code></pre>
 <section id="scene-2d" class="card" aria-labelledby="h-scene-2d">
   <h2 id="h-scene-2d">2d. Street routing</h2>
   <p class="slot"><span class="slot-label">Say:</span> Does the route end within 50 m?</p>
-  <p class="slot"><span class="slot-label">Answer:</span> GraphHopper rejects banned snaps past 50 m instead of returning a silent ring-road detour.</p>
+  <p class="slot"><span class="slot-label">Answer:</span> GraphHopper, the routing library, first matches each address to the nearest allowed road. If that road is more than 50 m away, for example because the street is banned for trucks, it refuses the route instead of returning a long detour without warning.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Scene 2d code">Copy</button>
     <pre><code data-lang="sh"># Run in terminal from last_minute/
 mise exec -- bb ext:routing-demo --city hanoi</code></pre>
   </div>
-  <p class="slot"><span class="slot-label">Expect:</span> <code>skipped-flagged</code> and blocked sweep count.</p>
-  <p class="slot"><span class="slot-label">If it breaks:</span> Run <code>ext:story-demo</code>.</p>
+  <p class="slot"><span class="slot-label">Expect:</span> <code>skipped-flagged</code>, and how many of the test routes were blocked.</p>
+  <p class="slot"><span class="slot-label">If it breaks:</span> Run <code>bb ext:story-demo</code>.</p>
   <p class="slot"><span class="slot-label">Not shown:</span> House numbers or live traffic.</p>
   <details>
-    <summary>Drill-down: Act 2 vs routing-demo, missing-slice fallback, and recorded counts</summary>
+    <summary>More: story demo step 2, missing map files, recorded counts</summary>
     <ul>
-      <li><strong>Act 2 vs <code>routing-demo</code>:</strong> Act 2 (<code>story_demo.clj:84–94</code>) calls <code>gh/route</code> directly on a banned <code>07:30</code> truck and prints <code>snap-rejected</code>. Standalone <code><a href="../../src/last_minute/coding_challenge_4/ext/routing_demo.clj">src/.../ext/routing_demo.clj</a>:172–208</code> runs vehicle-fit first so <code>DEMO-TRUCK-PEAK-02</code> prints <code>skipped-flagged</code>.</li>
-      <li><strong>Recorded counts (<code><a href="../../docs/extensions/geography.md">docs/extensions/geography.md</a></code>, not rerun):</strong> 50-pair ban sweep blocked <code>42/50</code> (Hà Nội) and <code>47/50</code> (HCMC); 5,000-order ward cache hit <code>92.16%</code>.</li>
-      <li><strong>Missing-slice fallback (source prediction, <code>routing_demo.clj:162–171,219–224</code>):</strong> <code>story-demo</code> skips a missing city's leg; standalone checks <code>CC4_OSM_PBF</code>, city slice, then national extract, exiting <code>2</code> if none exist.</li>
+      <li><strong>Story demo step 2 vs <code>routing-demo</code>:</strong> Step 2 (<code>story_demo.clj:84–94</code>) asks GraphHopper directly to route a truck at <code>07:30</code> in a ban zone and prints <code>snap-rejected</code>: no allowed road near enough. Standalone <code><a href="../../src/last_minute/coding_challenge_4/ext/routing_demo.clj">src/.../ext/routing_demo.clj</a>:172–208</code> runs vehicle-fit first so <code>DEMO-TRUCK-PEAK-02</code> prints <code>skipped-flagged</code>.</li>
+      <li><strong>Recorded counts (<code><a href="../../docs/extensions/geography.md">docs/extensions/geography.md</a></code>, not rerun):</strong> of 50 test routes through ban zones, <code>42</code> were blocked in Hà Nội and <code>47</code> in HCMC. Over 5,000 orders, <code>92.16%</code> of ward lookups came from the cache.</li>
+      <li><strong>When a city's map file is missing (read from the code, <code>routing_demo.clj:162–171,219–224</code>):</strong> <code>story-demo</code> skips that city's step. <code>routing-demo</code> looks for <code>CC4_OSM_PBF</code>, then the city's map file, then the national map, and exits with code <code>2</code> if none exists.</li>
     </ul>
   </details>
 </section>
@@ -428,7 +431,7 @@ mise exec -- bb ext:routing-demo --city hanoi</code></pre>
 <section id="scene-2e" class="card" aria-labelledby="h-scene-2e">
   <h2 id="h-scene-2e">2e. Arrival promises</h2>
   <p class="slot"><span class="slot-label">Say:</span> What should checkout promise?</p>
-  <p class="slot"><span class="slot-label">Answer:</span> Calibrated city models add handover minutes so short legs stay reliable.</p>
+  <p class="slot"><span class="slot-label">Answer:</span> Each city has a formula fitted to trip times. It adds minutes for the handover at the door, so even short trips get a promise the rider can keep.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Scene 2e code">Copy</button>
     <pre><code data-lang="clojure">(def ppol (ext-data/load-promise-policy "data/ext"))
@@ -441,12 +444,12 @@ mise exec -- bb ext:routing-demo --city hanoi</code></pre>
   </div>
   <p class="slot"><span class="slot-label">Expect:</span> <code>20.2</code>, <code>20.4</code>, <code>19.9</code>, <code>12.2</code> min, <code>nil</code>.</p>
   <p class="slot"><span class="slot-label">If it breaks:</span> Require <code>rprom</code> in <code>last_minute/</code>.</p>
-  <p class="slot"><span class="slot-label">Not shown:</span> Live telemetry or lane learning.</p>
+  <p class="slot"><span class="slot-label">Not shown:</span> Live traffic data, or learning from real trips.</p>
   <details>
-    <summary>Drill-down: Act 3 fixed leg and synthetic simulation boundary</summary>
+    <summary>More: story demo step 3, simulated trips</summary>
     <ul>
-      <li><strong>Provenance:</strong> Values are source predictions (not run) from <code><a href="../../src/last_minute/coding_challenge_4/ext/routing_promise.clj">src/.../ext/routing_promise.clj</a>:59–106</code> and <code><a href="../../data/ext/promise-policy.json">data/ext/promise-policy.json</a></code>. Act 3 (<code>story_demo.clj:100–116</code>) uses a fixed 6-minute leg (<code>360000 ms</code>), not Act 2's GraphHopper route.</li>
-      <li><strong>Simulation boundary:</strong> SLI/SLO/SLA numbers come from synthetic log-normal simulations (<code>simulate-regime-trips</code>). In <code>routing_demo.clj:276–318</code>, <code>20.08%</code> ban-window SLI is simulation evidence for the fixed-slope control (<code>1.45x + 11.2 min</code>), not the joint city models (<code>docs/extensions/geography.md:229–232,249–254</code>).</li>
+      <li><strong>Source:</strong> the values are read from the code, not run: <code><a href="../../src/last_minute/coding_challenge_4/ext/routing_promise.clj">src/.../ext/routing_promise.clj</a>:59–106</code> and <code><a href="../../data/ext/promise-policy.json">data/ext/promise-policy.json</a></code>. Story demo step 3 (<code>story_demo.clj:100–116</code>) uses a fixed 6-minute trip (<code>360000 ms</code>), not step 2's GraphHopper route.</li>
+      <li><strong>Simulated trips:</strong> the on-time figures (share of trips that arrive within the promise) come from simulated trips, not real ones (<code>simulate-regime-trips</code>). In <code>routing_demo.clj:276–318</code>, the <code>20.08%</code> figure during ban hours is for the simple single formula (<code>1.45x + 11.2 min</code>), not the per-city formulas (<code>docs/extensions/geography.md:229–232,249–254</code>).</li>
     </ul>
   </details>
 </section>
@@ -455,7 +458,7 @@ mise exec -- bb ext:routing-demo --city hanoi</code></pre>
 <section id="recovery" class="card" aria-labelledby="h-recovery">
   <h2 id="h-recovery">Recovery</h2>
   <p class="slot"><span class="slot-label">Say:</span> What if <code>:ext-http</code> is missing?</p>
-  <p class="slot"><span class="slot-label">Answer:</span> Switch to the prewarmed REPL tab or terminal first; try <code>add-libs</code> as backup.</p>
+  <p class="slot"><span class="slot-label">Answer:</span> Switch to a REPL or terminal you started before the talk. Only as a backup, load the missing libraries into the running REPL with <code>add-libs</code>.</p>
   <div class="code-wrap">
     <button type="button" class="copy-btn" aria-label="Copy Recovery code">Copy</button>
     <pre><code data-lang="clojure">(require '[clojure.edn :as edn] '[clojure.repl.deps :as deps])
@@ -463,13 +466,13 @@ mise exec -- bb ext:routing-demo --city hanoi</code></pre>
 (require '[last-minute.coding-challenge-4.ext.http-demo :as http-demo])
 (def race (http-demo/run-demo! "../data"))</code></pre>
   </div>
-  <p class="slot"><span class="slot-label">Expect:</span> Libs, <code>nil</code>, then race output.</p>
-  <p class="slot"><span class="slot-label">If it breaks:</span> Run <code>ext:demo</code> in terminal.</p>
-  <p class="slot"><span class="slot-label">Not shown:</span> Adding <code>test-ext/</code>.</p>
+  <p class="slot"><span class="slot-label">Expect:</span> A list of loaded libraries, <code>nil</code>, then the race output.</p>
+  <p class="slot"><span class="slot-label">If it breaks:</span> Run <code>bb ext:demo</code> in a terminal.</p>
+  <p class="slot"><span class="slot-label">Not shown:</span> Adding the <code>test-ext/</code> folder.</p>
   <details>
-    <summary>Drill-down: add-libs preconditions and Cursive documentation</summary>
+    <summary>More: what add-libs needs, Cursive docs</summary>
     <ul>
-      <li><strong>Preconditions (source prediction, not run in IDE):</strong> <code>clojure.repl.deps/add-libs</code> needs <code>*repl*</code> true, a <code>DynamicClassLoader</code>, and <code>clojure</code> CLI on <code>PATH</code>. Avoid <code>sync-deps</code> in Cursive because its basis points at a temporary <code>deps.edn</code>.</li>
+      <li><strong>What it needs (read from the docs; not tried in IntelliJ):</strong> <code>clojure.repl.deps/add-libs</code> needs <code>*repl*</code> true, a <code>DynamicClassLoader</code>, and <code>clojure</code> CLI on <code>PATH</code>. Avoid <code>sync-deps</code> in Cursive because its basis points at a temporary <code>deps.edn</code>.</li>
       <li><strong>Docs:</strong> <a href="https://cursive-ide.com/userguide/repl.html">Cursive REPL</a> and <a href="https://cursive-ide.com/userguide/deps.html">Cursive Deps</a>.</li>
     </ul>
   </details>
