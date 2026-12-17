@@ -36,6 +36,8 @@
   (let [raw   (json/read-value (slurp "data/ext/vehicle-fit-boards.json")
                                (json/object-mapper {:decode-key-fn true}))
         dates (mapv :effective_from raw)
+        ;; for = lazy list comprehension (NOT an imperative loop; produces nothing unless realized).
+        ;;   C#: LINQ query syntax (from b in raw from w in ... select w).  Go: nested for-range loops appending to a slice (eager).
         wins  (for [b raw, [_ cfg] (:city_truck_bans b), [_ ws] (:windows cfg), w ws] w)]
     {:board-count     (count raw)
      :dates           dates
@@ -49,6 +51,8 @@
   ;; Note boundary: heavy threshold is >= 2,000,000 g in Hà Nội and >= 2,500,000 g in Hồ Chí Minh.
   (let [board (ext-data/vehicle-fit-board-on (ext-data/load-ext-data "data/ext") "2026-07-05")
         fmt-w (fn [[s e]] (format "%02d:%02d-%02d:%02d" (quot s 60) (rem s 60) (quot e 60) (rem e 60)))]
+    ;; update-vals = transforms every value in an immutable map while keeping keys intact.
+    ;;   C#: dict.ToDictionary(kv => kv.Key, kv => f(kv.Value)).  Go: allocate a new map and loop over k, v := range m.
     (update-vals (:city-truck-bans board)
                  (fn [cfg]
                    {:decision          (:decision-number cfg)
@@ -84,6 +88,8 @@
   (let [p25     {:city "Hà Nội" :chargeable-weight-g 25000 :actual-weight-g 25000
                  :dimensions {:length-cm 45 :width-cm 35 :height-cm 35}
                  :road-access :main :departure-hour-min [11 0] :in-ban-zone? false :linehaul-km 5}
+        ;; -> (thread-first) + assoc-in = pipes as first arg to build a new nested map without mutating board-2026.
+        ;;   C#: fluent builder / nested record with { ... } copy.  Go: deep-copy structs/maps manually before mutating.
         board30 (-> board-2026
                     (assoc-in [:vehicles :vehicle/motorbike :max-chargeable-g] 30000)
                     (assoc-in [:vehicles :vehicle/motorbike :max-actual-g] 30000))]

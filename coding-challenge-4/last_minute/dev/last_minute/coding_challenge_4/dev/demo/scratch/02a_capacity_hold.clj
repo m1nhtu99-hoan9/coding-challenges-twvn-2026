@@ -106,6 +106,8 @@
   (let [race   (http-demo/run-demo! "../data")
         shops  (:shops race)
         winner (first (filter #(= 201 (:status %)) shops))
+        ;; juxt = combines N functions into one returning a vector of their results on the same input.
+        ;;   C#: x => (x.A, x.B, x.C) tuple projection.  Go: small helper returning multiple values or a struct.
         row    (juxt :remaining_g :active_held_g :confirmed_g)]
     {:outcomes      (frequencies (map (juxt :status #(get-in % [:body :status])) shops))
      :book-matches? (and (= 200 (get-in race [:book :status]))
@@ -128,6 +130,8 @@
 
   ;; Safe to resend: creates a fresh handler each time and runs the 5 steps in strict sequential let order.
   ;; Prediction: [201 "held"], [201 "held"], [200 "booked"], [200 "booked"], [409 "rejected-no-capacity"].
+  ;; constantly = returns a function that ignores args and always returns one fixed value (deterministic test clock).
+  ;;   C#: () => 1000L lambda.  Go: func() int64 { return 1000 } closure.
   (let [h    (http/make-handler (sdata/load-rules "../data") {:clock-fn (constantly 1000)})
         slot {:vehicle "motorbike" :hub "Hồ Chí Minh" :day "2025-06-01"}
         r1   (post-json h "/holds" (assoc slot :hold_id "h1" :weight_g 60000))

@@ -52,14 +52,20 @@
   ;; Scope: all numbers below describe the first 10,000 rows only (not all 1,000,000).
   ;; Note: every sampled row is dated 2025-11-11 (after both transitions), so this file cannot show a pre-merger slip.
   ;; Quality finding: 49 rows in the 10,000-row sample have weight_g = 0 (triggers BAD_WEIGHT).
+  ;; with-open + line-seq = scoped close + lazy line stream (realize inside scope; closes on block exit).
+  ;;   C#: using var r = new StreamReader(...); + IEnumerable<string>.  Go: defer r.Close() (function-scoped, not block) + bufio.Scanner.
   (with-open [gz (GZIPInputStream. (io/input-stream "../load/orders-1m.jsonl.gz"))
               r  (io/reader gz)]
+    ;; into + comp = fused transducer pipeline with no intermediate collections allocated.
+    ;;   C#: xs.Take(10000).Select(f).ToList() (LINQ iterator).  Go: single for loop appending to a slice (no built-in transducer).
     (let [rows (into [] (comp (take 10000) (map json/read-value)) (line-seq r))
           ws   (sort (map #(get % "weight_g") rows))
           ids  (map #(get % "order_id") rows)]
       {:sample-rows    (count rows)
        :unique-ids     (count (set ids))
        :duplicates     (- (count rows) (count (set ids)))
+       ;; frequencies = count occurrences into an immutable map.
+       ;;   C#: xs.GroupBy(f).ToDictionary(g => g.Key, g => g.Count()).  Go: for _, x := range xs { m[k]++ } (mutates map).
        :dates          (frequencies (map #(get % "created_at") rows))
        :weight-g-stats {:min (first ws) :median (nth ws 5000) :max (last ws)}
        :with-dims      (count (filter #(contains? % "length_cm") rows))
@@ -76,6 +82,8 @@
   (with-open [gz (GZIPInputStream. (io/input-stream "../load/orders-1m.jsonl.gz"))
               r  (io/reader gz)]
     (let [rows  (into [] (comp (take 10000) (map json/read-value)) (line-seq r))
+          ;; group-by = partition items into an immutable {key -> [items]} map.
+          ;;   C#: xs.GroupBy(keyFn) (deferred IGrouping).  Go: map[K][]V built in a loop (no stdlib GroupBy).
           dups  (filter #(> (count (val %)) 1) (group-by #(get % "order_id") rows))]
       {:sample-rows         10000
        :duplicate-id-groups (count dups)
@@ -109,6 +117,8 @@
                             r  (io/reader gz)]
                   (json/read-value (first (line-seq r)) mapper))
         first-q (dispatch/dispatch-order! rules state (norm/parse-order raw))
+        ;; persistent map (update / assoc) = returns a new map sharing structure; original stays unchanged.
+        ;;   C#: ImmutableDictionary.SetItem / record with { ... }.  Go: maps are mutable references; must maps.Clone first.
         retry-q (dispatch/dispatch-order! rules state
                                           (norm/parse-order (update raw :weight_g * 10)))]
     {:exact-replay? (= retry-q (assoc first-q :duplicate true))
@@ -150,8 +160,14 @@
   ;; running the same race through http/make-handler (swap! on one hub atom) grants one 201 and rejects one 409.
   (let [rules  (sdata/load-rules "../data")
         mapper (json/object-mapper {:decode-key-fn true})
+        ;; atom = thread-safe reference cell holding one immutable value (uncoordinated single-identity state).
+        ;;   C#: Interlocked.CompareExchange on an immutable ref.  Go: atomic.Pointer[T] (channels are not the model here).
         a      (atom (hold/empty-hub-state))
+        ;; CountDownLatch = one-shot barrier releasing waiting threads when count hits zero.
+        ;;   C#: CountdownEvent (Signal / Wait).  Go: sync.WaitGroup (Done / Wait) or closing a broadcast chan struct{}.
         both   (CountDownLatch. 2)
+        ;; future + deref/@ = run on a JVM thread pool; @ blocks for result (rethrows failures on deref).
+        ;;   C#: Task.Run(...) + task.Result / await.  Go: go func() + 1-slot chan (goroutines are lighter than JVM threads).
         reset-answers (mapv deref
                             (mapv (fn [id]
                                     (future
@@ -159,6 +175,8 @@
                                                                           {:op :request-hold :hold-id id :account-id id
                                                                            :day "2025-06-01" :weight-g 60000 :now-epoch-s 1000})]
                                         (.countDown both) (.await both 5 TimeUnit/SECONDS)
+                                        ;; reset! = unconditional overwrite (loses concurrent updates); swap! (inside handler below) = CAS retry loop (must be pure).
+                                        ;;   C#: Interlocked.Exchange (reset!) vs ImmutableInterlocked.Update (swap!).  Go: atomic.Pointer.Store vs CompareAndSwap loop.
                                         (reset! a nst) (:status ans))))
                                   ["A" "B"]))
         h      (http/make-handler rules {:clock-fn (constantly 1000)})
@@ -230,10 +248,14 @@
         cap    (ds/make-capacity-book)
         real-s (ds/make-seen-orders)
         fail?  (atom true)
+        ;; reify = anonymous object implementing a protocol (interface) in place, closing over locals.
+        ;;   C#: small class implementing an interface (no inline anonymous class).  Go: struct satisfying an interface (no inline closure type).
         flaky  (reify ds/SeenOrders
                  (lookup-first [_ id] (ds/lookup-first real-s id))
                  (remember-first! [_ id res]
                    (if @fail?
+                     ;; ex-info + try/catch = structured exception carrying a data map (unlike Go's returned error values).
+                     ;;   C#: throw new Exception(...) + try/catch.  Go: return fmt.Errorf(...) (panic/recover is not for normal errors).
                      (do (reset! fail? false) (throw (ex-info "Simulated crash after record-weight!" {:id id})))
                      (ds/remember-first! real-s id res))))
         st     (dispatch/make-stream-state rules cap flaky)
@@ -264,6 +286,8 @@
         t0       (System/nanoTime)
         hub-freq (with-open [gz (GZIPInputStream. (io/input-stream "../load/orders-1m.jsonl.gz"))
                              r  (io/reader gz)]
+                   ;; reduce = strict left fold returning a new accumulator each step (fnil supplies a default for nil).
+                   ;;   C#: xs.Aggregate(seed, fn).  Go: plain for-range loop mutating an accumulator map.
                    (reduce (fn [acc line]
                              (let [o (norm/parse-order (json/read-value line mapper))
                                    q (dispatch/dispatch-order! rules state o)]

@@ -83,6 +83,8 @@
   ;; => (baseline bf8b2bd) {:rules-only {:routes {:auto 33, :fallback 9}, :methods {:deterministic 42}, :exact-match 34, :wrong-auto 0}, :hybrid-python {:routes {:auto 34, :fallback 8}, :methods {:deterministic 35, :python-underthesea-fallback 7}, :exact-match 39, :wrong-auto 0}}
 
   ;; Find rows where hybrid Python recovers the exact human label (:gold) that rules-only missed.
+  ;; keep-indexed = lazy map-with-index dropping nil results in one pass (keeps false, unlike filter).
+  ;;   C#: xs.Select((x, i) => ...).Where(y => y != null).  Go: for i, x := range xs with if ok { out = append(...) }.
   (def recovered-rows
     (vec (keep-indexed
           (fn [i row]

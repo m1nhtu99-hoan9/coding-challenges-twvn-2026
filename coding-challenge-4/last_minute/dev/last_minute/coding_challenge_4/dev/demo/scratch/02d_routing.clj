@@ -34,6 +34,8 @@
   ;; => (baseline a283444, committed in bf8b2bd) {:fns {gh/select-profile [...], gh/route [...]}, :outputs {...}, :glossary {...}}
 
   ;; 2. LOOK AT THE DATA: read raw data/ext/wards.csv and data/ext/truck-ban-areas.geojson with clojure.core.
+  ;; doall = forces a lazy sequence to realize eagerly before with-open closes the file reader.
+  ;;   C#: .ToList() before exiting a using block.  Go: csv.NewReader(r).ReadAll() (already eager).
   (let [rows  (with-open [r (io/reader "data/ext/wards.csv")] (doall (rest (csv/read-csv r))))
         geo   (json/read-value (slurp "data/ext/truck-ban-areas.geojson")
                                (json/object-mapper {:decode-key-fn true}))]
@@ -72,6 +74,8 @@
         ban    (ext-data/truck-ban-area-on ext "Hà Nội" "2026-07-05")
         cache  (str (System/getProperty "java.io.tmpdir") "/cc4-scratch-gh-hanoi")
         router (gh/open-router! {:osm-pbf hanoi-pbf :graph-cache-dir cache :ban-area ban})]
+    ;; try/finally = guarantees cleanup even if the body throws (for non-Closeable handles).
+    ;;   C#: try { ... } finally { Close(router); }.  Go: defer closeRouter(router) (runs at function exit, not block exit).
     (try
       (-> (gh/route router {:from (first sample-wards) :to (second sample-wards)
                             :board board :vehicle :vehicle/truck :city "Hà Nội"

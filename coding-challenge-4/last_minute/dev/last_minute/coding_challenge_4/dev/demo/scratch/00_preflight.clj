@@ -35,6 +35,8 @@
   ;; => (baseline a283444, committed in bf8b2bd) {:clojure "1.12.7", :java "25.0.2", :dir-name "last_minute", :data-7 7, :ext-data 8, :load-gz? true}
 
   ;; List the 7 judge data files and their byte sizes.
+  ;; ->> (thread-last) = pipes each result as the last argument of the next call (collection pipelines).
+  ;;   C#: chained LINQ methods (xs.Select(...).OrderBy(...).ToList()).  Go: nested calls or temp vars (no pipe operator).
   (->> (.listFiles (io/file "../data"))
        (map (fn [f] [(.getName f) (.length f)]))
        (sort-by first)

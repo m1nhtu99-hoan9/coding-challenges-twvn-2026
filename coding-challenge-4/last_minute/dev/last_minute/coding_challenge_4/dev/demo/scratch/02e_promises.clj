@@ -50,6 +50,8 @@
   (let [raw (json/read-value (slurp "data/ext/promise-policy.json")
                              (json/object-mapper {:decode-key-fn true}))]
     {:city-models (:city_models raw)
+     ;; sorted-map = immutable red-black tree map kept in key order (unlike hash-map's unspecified order).
+     ;;   C#: ImmutableSortedDictionary<K,V> / SortedDictionary<K,V>.  Go: no built-in sorted map; sort slices.Collect(maps.Keys(m)).
      :regimes     (into (sorted-map) (:regimes raw))})
   ;; => (baseline a283444, committed in bf8b2bd) {:city-models {:Hà Nội {:slope 2.2, :buffer_min 7.0}, :Hồ Chí Minh {:slope 2.05, :buffer_min 8.1}}, :regimes {:ban_window {:median_mult 1.65, :sigma 0.22, :add_min 11.5}, :normal {:median_mult 1.28, :sigma 0.18, :add_min 2.0}, :rain {:median_mult 1.58, :sigma 0.28, :add_min 5.0}, :rush_hour {:median_mult 1.78, :sigma 0.26, :add_min 3.5}}}
 

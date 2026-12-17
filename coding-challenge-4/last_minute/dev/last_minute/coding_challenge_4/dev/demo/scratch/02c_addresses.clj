@@ -46,6 +46,8 @@
   ;; => (baseline a283444, committed in bf8b2bd) {:case-count 42, :post-merger-2lvl 15, :buckets 29, :raw-char-stats {:min 25, :median 51, :max 83}}
 
   ;; Sample 4 labelled rows from the 42-case file (indexes 0, 1, 10, 41).
+  ;; select-keys = returns a new map with only the listed keys (missing keys are omitted, not nil).
+  ;;   C#: anonymous/record projection new { x.Bucket, x.Raw }.  Go: copy selected fields into a smaller struct or map.
   (mapv (fn [idx] (select-keys (nth panel idx) [:bucket :raw :gold])) [0 1 10 41])
   ;; => (baseline a283444, committed in bf8b2bd) [{:bucket "street-alley-old", :raw "Số 12/4 ngõ 85 ngách 3 phố Hàng Bạc, P. Hàng Bạc, Q. Hoàn Kiếm, TP. Hà Nội", :gold {:province "hà nội", :district "hoàn kiếm", :ward "hàng bạc"}} ...]
 
