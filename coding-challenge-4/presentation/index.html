@@ -378,7 +378,7 @@ body.presenter-mode{background:#fffaf0}
 <section class="slide problem" data-title="Quote engine requirements">
   <div class="problem-copy">
     <h2>Quote engine requirements</h2>
-    <p class="intro">Return the shipping price and delivery date as addresses, route rules and available capacity change.</p>
+    <p class="intro">Return the shipping price and delivery date as addresses, distance rules and hub capacity change.</p>
     <div class="milestone"><time>1 Jul</time><p>63 provinces become 34. Districts are removed.</p></div>
     <div class="milestone"><time>1 Sep</time><p>Road distance starts to decide the vehicle.</p></div>
     <div class="milestone"><time>11.11</time><p>Quote one million orders in under a minute.</p></div>
@@ -393,9 +393,9 @@ body.presenter-mode{background:#fffaf0}
   <div class="slide-body stack" style="top:258px;align-content:start">
     <div class="note"><div class="label">Before 1 July</div><strong>Phú Cường, Thủ Dầu Một,<br>Bình Dương</strong></div>
     <div class="note green" data-step="1"><div class="label">From 1 July</div><strong>Thủ Dầu Một ward,<br>Hồ Chí Minh City</strong></div>
-    <p data-step="1" class="question-line">Same pickup location.</p>
+    <p data-step="1" class="question-line">Same physical shop.</p>
   </div>
-  <template class="notes"><p>Advance once to reveal the new address. In the mapping, Thủ Dầu Một moves from the district field in this example to the new ward name. The merchant can continue sending her old structured address. Both formats work after the merger when they resolve to the same place.</p><p id="noteSource">Sources · data/mapping.csv · Challenge README §§2.4, 2.6 · public worked examples order-0007 and order-0008.</p></template>
+  <template class="notes"><p>Advance once to reveal the new address. In the mapping, Thủ Dầu Một moves from the district field in this example to the new ward name. The shop can continue sending its old structured address. Both formats work after the merger when they resolve to the same place. The physical shop has not moved, though from 1 July its motorbike hub merges into Hồ Chí Minh City.</p><p id="noteSource">Sources · data/mapping.csv · Challenge README §§2.4, 2.6 · public worked examples order-0007 and order-0008.</p></template>
 </section>
 
 <!-- VIEW SPEC
@@ -413,8 +413,8 @@ Hierarchy: business guarantee, component ownership, exact source in private note
       <thead><tr><th>Acceptance criterion</th><th>Design consequence</th></tr></thead>
       <tbody>
         <tr><th scope="row">An old order’s original price</th><td>Order-date pricing, even when pickup slips past the merger.</td></tr>
-        <tr><th scope="row">Same quote for old and new addresses</th><td>Map equivalent addresses before lane selection. Compare the same parcel and rules from equal capacity state.</td></tr>
-        <tr data-step="1"><th scope="row">First result and arrival-order bookings</th><td>Replay by order ID. Book hub capacity in arrival order.</td></tr>
+        <tr><th scope="row">Same quote for old and new addresses</th><td>Map equivalent addresses before lane selection. Compare the same parcel from two runs with the same state.</td></tr>
+        <tr data-step="1"><th scope="row">First result and arrival-order bookings</th><td>Reuse first output by ID. Book hub capacity in arrival order.</td></tr>
         <tr data-step="1"><th scope="row">Exact results within 60 seconds</th><td>Exact numeric rules, one loaded dataset and measured runtime choices.</td></tr>
       </tbody>
     </table>
@@ -430,12 +430,12 @@ Hierarchy: business guarantee, component ownership, exact source in private note
       <thead><tr><th>Technology</th><th>Where it is used</th><th>Why this choice</th></tr></thead>
       <tbody>
         <tr><th scope="row">Clojure · OpenJDK 25</th><td>Engine and Java interop</td><td>Learn functional programming on a familiar JVM.</td></tr>
-        <tr><th scope="row">Jackson · Jsonista</th><td>Measurement tokens, JSON data and output</td><td>Classify decimals exactly without expanding extreme exponents.</td></tr>
+        <tr><th scope="row">Jackson · Jsonista</th><td>JSON number text, data and output</td><td>Classify decimals exactly without expanding extreme exponents.</td></tr>
         <tr><th scope="row">LocalDate · Malli · data.csv</th><td>Date arithmetic, file schemas and mapping CSV</td><td>Direct date calls on the hot path. Reuse schemas in tests.</td></tr>
         <tr><th scope="row">mise · tools.build</th><td>Pinned setup and executable JAR</td><td>Build once before timed quoting. Keep test and demo dependencies separate.</td></tr>
       </tbody>
     </table>
-    <div class="tech-caption tech-alternatives" data-step="1"><p><strong>Python cleared 60 s.</strong> It stayed independent as the reference. Kotlin was also considered.</p><p><strong>Custom Fory was faster in a parser spike.</strong> It required five Java classes and a <code>javac</code> step.</p></div>
+    <div class="tech-caption tech-alternatives" data-step="1"><p><strong>Python cleared 60 s.</strong> It stayed as the independent check. Kotlin was also considered.</p><p><strong>Custom Fory was faster in a parser spike.</strong> It required five Java classes and a <code>javac</code> step.</p></div>
   </div>
   <template class="notes"><p>ADR 0001 makes the learning goal explicit. Both developers knew JVM tooling, so familiarity and the challenge’s learning goal broke the tie. Python’s reference ran in 12.09 s on the reported Python 3.14.7 run, also under budget. Kotlin, Go and Elixir lack a comparable benchmark. Babashka could avoid a separate JDK install; GraalVM native builds trade that for platform-specific packaging. Neither was verified for this workload.</p><p>In the JDK-selection spike only, the same Clojure engine’s median was 5.096 s on JDK 21, 4.765 s on JDK 25 and 4.987 s on JDK 27, with equal output. Those are separate from the submission timing. The older exact-decimal comparison saw custom Fory at 358.8 ms vs Jsonista at 445.4 ms per 100k in the pair, at the cost of five Java classes and a javac step. The shipped reader uses Jackson’s token text and bounded classification. A direct LocalDate parse saved 0.55 s in a JDK 21 ablation. Malli was a schema-reuse decision; no comparison benchmark against handwritten validators. Babashka and clj-kondo run development checks.</p><p id="noteSource">Sources · ADR 0001 and 0005 · last_minute/deps.edn, mise.toml, build.clj and run.sh · jvm-version-choice.md, json-keeps-exact-decimals.md and refactor-gap-jfr-attribution.md.</p></template>
 </section>
@@ -446,11 +446,11 @@ Hierarchy: business guarantee, component ownership, exact source in private note
   <div class="slide-body" style="top:252px">
     <div class="timeline" aria-label="Order created on 30 June, pickup on 1 July, delivery promised on 2 July">
       <div class="time-node"><b>30 Jun</b><span>Order created</span></div>
-      <div class="time-node" data-step="1"><b>1 Jul</b><span>Pickup slips</span></div>
+      <div class="time-node" data-step="1"><b>1 Jul</b><span>Slips a day</span></div>
       <div class="time-node" data-step="2"><b>2 Jul</b><span>Delivery promised</span></div>
     </div>
     <div class="trace-owners">
-      <div><code>core.pricing</code><p>June lane and fuel board<br><strong>138,000 VND</strong></p></div>
+      <div><code>core.pricing</code><p>June lane + fuel board<br><strong>138,000 VND</strong></p></div>
       <div data-step="1"><code>core.dispatch</code><p>Book the Hồ Chí Minh City hub<br><strong>Price stays 138,000 VND.</strong></p></div>
       <div data-step="2"><code>core.dispatch</code><p>Pickup + lane transit days<br><strong>Promise 2 July.</strong></p></div>
     </div>
@@ -492,10 +492,10 @@ verification: parent browser render and PDF inspection; source code read only.
         </g>
       </svg>
       <div class="module-node module-stream"><code>shell.stream</code><p>Parse one order.<br>Write and flush its quote.</p></div>
-      <div class="module-node module-dispatch"><code>core.dispatch</code><p>Replay first results.<br>Find and book pickup.</p></div>
+      <div class="module-node module-dispatch"><code>core.dispatch</code><p>Reuse first results.<br>Find and book pickup.</p></div>
       <div class="module-node module-pricing"><code>core.pricing</code><p>Validate, price and<br>calculate transit days.</p></div>
       <div class="module-node module-state"><code>core.dispatch-state</code><p>Seen orders<br>Hub capacity book</p></div>
-      <div class="module-node module-routes"><code>core.routes</code><p>Shortest distance<br>Memoized depot pairs</p></div>
+      <div class="module-node module-routes"><code>core.routes</code><p>Shortest distance<br>Cached depot pairs</p></div>
       <div class="module-temporal"><code>core.temporal</code><br>Shared dated-board lookup for pricing and dispatch.</div>
     </div>
     <p class="foot">Solid arrows show calls and results. Dashed arrows supply loaded rule data.</p>
@@ -514,10 +514,10 @@ verification: parent browser render and PDF inspection; source code read only.
         <span class="stream-arrow" aria-hidden="true">→</span>
         <div class="dispatch-call">
           <div class="dispatch-label"><code>core.dispatch/dispatch-order!</code></div>
-          <p><b>Seen order ID?</b> Replay its first quote or rejection.</p>
+          <p><b>Duplicate order ID?</b> Return its first output line.</p>
           <div class="new-order-path" data-step="1">
             <p><b>New ID</b> → evaluate with <code>core.pricing</code> and <code>core.routes</code>.</p>
-            <p>Accepted → book a pickup day and calculate the promised date.<br>Save the first result in <b>seen orders</b>.</p>
+            <p>Quoted: book a pickup day and calculate the promised date.<br>Save the first result in <b>seen orders</b>.</p>
           </div>
         </div>
         <span class="stream-arrow" aria-hidden="true">→</span>
@@ -525,7 +525,7 @@ verification: parent browser render and PDF inspection; source code read only.
       </div>
       <p class="stream-return">↶ Read the next input line after this quote is flushed.</p>
     </div>
-    <p class="stream-accounting" data-step="1"><b>Hub capacity book</b> · accumulated booked grams per vehicle slot, hub and pickup day.</p>
+    <p class="stream-accounting" data-step="1"><b>Hub capacity book</b> · accumulated booked grams per vehicle, hub and pickup day.</p>
   </div>
   <template class="notes"><p>The outer boundary is the actual stream loop. It creates one dispatch state for the run, reads a nonblank line, decodes and normalizes that order, calls dispatch-order!, serializes the returned result, writes a newline and flushes. Then the loop reads the next line. This is a per-order call sequence. There is no intervening batch or group-by over orders.</p><p>Within dispatch, seen orders is an index by order_id. A repeat returns the first result with duplicate true, including a first rejection. For a new ID, pricing evaluates the rules, calling the route resolver when the dated distance rule applies. A rejected result is remembered immediately. For an accepted order, dispatch finds the first pickup day with enough room, records booked grams, adds lane transit days and extra distance days, builds the quote and remembers it.</p><p>The hub capacity book accumulates gram totals by [hub-slot hub-name day] as each accepted order is processed. This keyed ledger supplies each later order’s remaining room. It does not collect orders into a grouping stage. A depot is an old-province graph node for road distance. A hub is the capacity-limited dispatch facility. Their roles remain separate even when names happen to coincide.</p><p>Dates on input choose business rules and candidate pickup capacity. Arrival order is the sequence of input lines, which may contain out-of-order created_at values. Fuel and capacity boards are indexed at startup and read during evaluation or scheduling.</p><p id="noteSource">Sources · last_minute/GLOSSARY.md, Order, Depot, Hub, Hub capacity book, Seen orders · Challenge README §§1.2, 2.3, 2.7–2.8 · shell/stream.clj, process-stream-fast! · core/dispatch.clj, dispatch-order-with-trace! and find-and-book-pickup-day! · core/dispatch_state.clj.</p></template>
 </section>
@@ -536,33 +536,33 @@ verification: parent browser render and PDF inspection; source code read only.
     <div class="rule-ladder">
       <div><b>1</b><h3>Validate in rule order</h3><p>Fuel board → provinces → district → weight → dimensions</p></div>
       <div><b>2</b><h3>Resolve addresses and route</h3><p>Apply dated mapping. If the distance rule is active, resolve the shortest path between old-province depots.</p></div>
-      <div><b>3</b><h3>Price and check eligibility</h3><p>Determine lane and vehicle. Compute chargeable grams and check the order-day hub limit. Calculate fees and transit days.</p></div>
+      <div><b>3</b><h3>Price and check eligibility</h3><p>Determine lane and vehicle. Compute chargeable weight and check order-date hub capacity. Calculate fees and transit days.</p></div>
     </div>
     <div class="underline-answer" data-step="1"><b>Missing fuel board + invalid weight → <code>NO_PRICE_BOARD</code>.</b> Stop at the first failing rule.</div>
-    <p class="foot align-bottom">Order evaluation uses the order and loaded rule data. Dispatch chooses and reserves the actual pickup day.</p>
+    <p class="foot align-bottom">Order evaluation uses the order and loaded rule data. Dispatch chooses and books the actual pickup day.</p>
   </div>
   <template class="notes"><p>The visible sequence groups the eight functions in <code>evaluation-stages</code>. Reveal the precedence example. Parsing classifies invalid or oversized measurements without deciding which rule failed. The evaluator uses <code>reduced</code> to return the first rejection. Before the effective date, road distance is absent and vehicles are selected by lane. Later, the shortest distance selects the vehicle and adds transit days. Lane and base-fee inputs stay separate from that route rule.</p><p>For an eligible quote, dispatch repeatedly resolves the hub on the candidate pickup date, loads that day’s capacity board and compares remaining room. Then it adds transit days to the reserved date. These are separate responsibilities even though the baseline runs them sequentially.</p><p id="noteSource">Sources · core/pricing.clj, evaluation-stages and stage-price-and-check-order-day-limit · core/dispatch.clj, find-and-book-pickup-day! · pricing_and_precedence_test.clj · Challenge README §§2.2–2.5.</p></template>
 </section>
 
-<section class="slide frame state-slide" data-title="Why dispatch has one writer">
-  <header class="top"><h2>Why dispatch has one writer</h2></header>
+<section class="slide frame state-slide" data-title="Why booking has one owner">
+  <header class="top"><h2>Why booking has one owner</h2></header>
   <div class="slide-body">
-    <table class="editorial" aria-label="Run-local state and ownership">
-      <thead><tr><th>Run-local state</th><th>Key</th><th>Writes happen when…</th></tr></thead>
+    <table class="editorial" aria-label="Per-run state and ownership">
+      <thead><tr><th>Per-run state</th><th>Key</th><th>Updates happen when…</th></tr></thead>
       <tbody>
-        <tr><th scope="row">First results</th><td><code>order_id</code></td><td>Save the first quote or rejection.</td></tr>
-        <tr><th scope="row">Booked grams</th><td>Vehicle slot + hub + pickup day</td><td>Reserve the first day with room.</td></tr>
-        <tr><th scope="row">Route memo</th><td>Unordered pair of depots</td><td>Cache the first distance or no-route result.</td></tr>
+        <tr><th scope="row">First results</th><td><code>order_id</code></td><td>Save the first output line.</td></tr>
+        <tr><th scope="row">Booked grams</th><td>Vehicle + hub + pickup day</td><td>Book the first day with room.</td></tr>
+        <tr><th scope="row">Route cache</th><td>Unordered pair of depots</td><td>Cache the first distance or no-route result.</td></tr>
       </tbody>
     </table>
     <div class="state-compare" data-step="1">
-      <p><strong>Independent by order</strong><br>Validation, pricing and distance answers</p>
+      <p><strong>Computed per parcel</strong><br>Validation, pricing and distance answers</p>
       <p><strong>Depends on arrival order</strong><br>First result, booking and output order</p>
     </div>
-    <p class="state-failure" data-step="1">If a later order writes first, it can take the last slot.</p>
+    <p class="state-failure" data-step="1">If a later order books first, it can take the last room.</p>
     <p class="foot align-bottom">A repeat reuses the first result with <code>duplicate: true</code> and books no capacity.</p>
   </div>
-  <template class="notes"><p><code>SeenOrders</code> and <code>HubCapacityBook</code> are protocols backed by ordinary Java HashMaps. They are scoped to one run, unsynchronized, and rely on the writer to enforce their invariants. The lazy route resolver has a distinct ConcurrentHashMap; cache misses affect work done, not which distance is returned. Dated boards are shared read-only.</p><p>Pricing can be proposed as work for parallel workers. A parallel booking update still needs the correct owner and arrival sequence. A synchronized map can prevent a data race while awarding the last slot to the wrong order. Serial dispatch and output avoid that coordination cost in the laptop submission.</p><p id="noteSource">Sources · core/dispatch_state.clj, core/dispatch.clj and core/routes.clj · ADR 0006 and 0007 · routes_dispatch_and_compat_test.clj.</p></template>
+  <template class="notes"><p><code>SeenOrders</code> and <code>HubCapacityBook</code> are protocols backed by ordinary Java HashMaps. They are scoped to one <code>./run.sh</code> run, unsynchronized, and rely on the single state owner to enforce their invariants. The lazy route resolver has a distinct ConcurrentHashMap; cache misses affect work done, not which distance is returned. Dated boards are shared read-only.</p><p>Pricing can be proposed as work for parallel workers. A parallel booking update still needs the correct owner and arrival sequence. A synchronized map can prevent a data race while awarding the last room to the wrong order. Serial dispatch and output avoid that coordination cost in the laptop submission.</p><p id="noteSource">Sources · core/dispatch_state.clj, core/dispatch.clj and core/routes.clj · ADR 0006 and 0007 · routes_dispatch_and_compat_test.clj.</p></template>
 </section>
 
 <section class="slide frame invoice" data-title="Pricing the June parcel">
@@ -584,9 +584,9 @@ verification: parent browser render and PDF inspection; source code read only.
   <div class="art" aria-hidden="true"></div><div class="bubble">What about the orders<br>I already placed?</div>
   <header class="top"><h2>Old orders<br>and old addresses</h2></header>
   <div class="slide-body stack" style="top:254px;align-content:start">
-    <div class="note"><div class="label">Order placed 30 June</div><div class="amount">36,000 VND</div><p class="line2">The old pricing rules still apply.</p></div>
+    <div class="note"><div class="label">Order placed 30 June</div><div class="amount">36,000 VND</div><p class="line2">Pre-merger rules still apply.</p></div>
     <div class="note green" data-step="1"><div class="label">New order placed 7 July</div><div class="amount">26,000 VND</div><p class="line2">Old or new address format, same quote.</p></div>
-    <p class="foot" data-step="1">Separate runs with the same starting capacity</p>
+    <p class="foot" data-step="1">Two runs that start from the same state</p>
   </div>
   <template class="notes"><p>These are distinct orders on different dates, using the same physical origin and destination. June 30 is SAME_REGION. By July 7, both addresses are in Hồ Chí Minh City, in different wards, so the lane is SAME_PROVINCE. LOCAL now compares wards. A July order can even mix the two address formats.</p><p>For the equivalence test, start from the same hub state in separate runs. If both orders share one run, the first could consume room and change the second order’s pickup date.</p><p id="noteSource">Sources · Challenge README §§2.4 and 2.6 · order-0001, order-0007, order-0008 · core/pricing.clj · routes_dispatch_and_compat_test.clj, both backwards-compatibility rules.</p></template>
 </section>
@@ -603,7 +603,7 @@ verification: parent browser render and PDF inspection; source code read only.
     <p class="capacity-text" data-step="2">Order 3 needs more than the 10 kg left, so it moves to the next day.</p>
     <p class="result" data-step="3" style="margin-top:19px">Repeat ID → 0 kg of extra capacity used</p>
   </div>
-  <template class="notes"><p>Advance one order at a time; the last click shows replay. Capacity is booked in arrival order by vehicle hub and pickup day. A parcel can fill a day exactly. If it exceeds the whole order-day capacity, it is rejected as TOO_HEAVY even if a later day has a larger board.</p><p>One writer makes the arrival-order rule predictable for booking and duplicates. Atomic updates alone would leave the winner to thread scheduling. The stored results use memory for the life of the run. Long pickup slips also add day-by-day checks.</p><p id="noteSource">Sources · Challenge README §§2.3 and 2.8 · order-0011 to 0013 · ADR 0006 · core/dispatch.clj · full-hub and quoted/rejected replay tests.</p></template>
+  <template class="notes"><p>Advance one order at a time; the last click shows a duplicate ID. Capacity is booked in arrival order by vehicle hub and pickup day. A parcel can fill a day exactly. If it exceeds the hub’s order-date capacity, it is rejected as TOO_HEAVY even if a later day has a larger board.</p><p>One state owner makes the arrival-order rule predictable for booking and duplicates. Atomic updates alone would leave the winner to thread scheduling. The stored results use memory for one <code>./run.sh</code> run. Long pickup slips also add day-by-day checks.</p><p id="noteSource">Sources · Challenge README §§2.3 and 2.8 · order-0011 to 0013 · ADR 0006 · core/dispatch.clj · full-hub and quoted/rejected replay tests.</p></template>
 </section>
 
 <section class="slide frame story" data-title="The shorter route goes through Bình Dương">
@@ -643,27 +643,27 @@ Print shows both records. Neither time covers the checkout demo. Sources are in 
         <div>
           <h3>Submitted engine</h3>
           <p>Decompression included · Setup excluded · JDK 25</p>
-          <p>All 22 example orders passed.<br>All one million quotes matched the Python reference.</p>
+          <p>All 22 example orders passed.<br>All one million quotes matched the independent Python check.</p>
         </div>
         <strong>11.02 s</strong>
       </div>
       <div class="hold-demo">
-        <h3>Separate extension demo · Can two shops hold the last slot?</h3>
-        <p>16 shops request the slot at once. Only one can hold it while the buyer pays.</p>
+        <h3>Separate extension demo · Can two shops hold the last room?</h3>
+        <p>16 shops request the room at once. Only one can hold it while the buyer pays.</p>
       </div>
     </div>
   </div>
-  <template class="notes"><p>AC-09 asks for a million orders in under a minute. The early Clojure prototype took 4.88 s in one run on an already uncompressed file. That answered the throughput question. Other acceptance criteria need their own checks.</p><p>Reveal the submitted Clojure engine. At 08466b1 the recorded 11.02 s included decompression and excluded setup. The independent Python check ran separately. Both outputs contained one million lines and had the same SHA-256 digest. All 19 public example blocks covering 22 orders also passed.</p><p>The two runs used different implementations, JVMs and input conditions. Neither timed the extensions. In the separate checkout demo, 16 shops try to hold one slot before paying. Only one gets the hold. Slide 23 shows the other demos.</p><p id="noteSource">Sources · Challenge README §2.8 · last_minute/docs/experiments/parallel-pricing-gain.md, line 50 · dev/spikes/parallel-pricing-gain/time-1m.txt · docs/reproduce.md, lines 77 and 85 · docs/extensions/capacity-hold.md · ADR 0006.</p></template>
+  <template class="notes"><p>AC-09 asks for a million orders in under a minute. The early Clojure prototype took 4.88 s in one run on an already uncompressed file. That answered the throughput question. Other acceptance criteria need their own checks.</p><p>Reveal the submitted Clojure engine. At 08466b1 the recorded 11.02 s included decompression and excluded setup. The independent Python check ran separately. Both outputs contained one million lines and had the same SHA-256 digest. All 19 public example blocks covering 22 orders also passed.</p><p>The two runs used different implementations, JVMs and input conditions. Neither timed the extensions. In the separate checkout demo, 16 shops try to hold the last room before paying. Only one gets the hold. Slide 23 shows the other demos.</p><p id="noteSource">Sources · Challenge README §2.8 · last_minute/docs/experiments/parallel-pricing-gain.md, line 50 · dev/spikes/parallel-pricing-gain/time-1m.txt · docs/reproduce.md, lines 77 and 85 · docs/extensions/capacity-hold.md · ADR 0006.</p></template>
 </section>
 
 <section class="slide frame blue scale-slide" data-title="Next year: 20 million orders">
   <header class="top"><h2>Next year’s sale · 20 million orders</h2></header>
   <div class="slide-body">
-    <div class="scale-lead"><h3>Start with one active writer and a standby</h3><p>The standby would replay a replicated log. Add pricing workers only if measurements justify the extra coordination.</p></div>
+    <div class="scale-lead"><h3>Start with one active owner and a standby</h3><p>The standby recovers from a replicated log. Add pricing workers only if measurements justify the extra coordination.</p></div>
     <div data-step="1">
       <p class="small-label" style="margin-top:29px">If partitioning becomes necessary</p>
       <div class="flow scale-steps">
-        <div class="node">Intake<br>sequence</div><span class="arrow" aria-hidden="true">→</span>
+        <div class="node">Arrival<br>order</div><span class="arrow" aria-hidden="true">→</span>
         <div class="node state">First result<br>by order ID</div><span class="arrow" aria-hidden="true">→</span>
         <div class="node">Pricing<br>workers</div><span class="arrow" aria-hidden="true">→</span>
         <div class="node state">Bookings<br>by hub</div><span class="arrow" aria-hidden="true">→</span>
@@ -673,7 +673,7 @@ Print shows both records. Neither time covers the checkout demo. Sources are in 
     </div>
     <p class="foot align-bottom">Proposed multi-machine design · Current submission uses one process.</p>
   </div>
-  <template class="notes"><p>The daily average is about 231 orders per second. Peak rate, retention and recovery decide whether to distribute. Start with a single active writer and standby, whose safety depends on replicated durable state and exactly one active writer after takeover. Both pieces are proposed.</p><p>If sharding becomes necessary, deduplicate by ID before routing, because a changed repeat could name another hub. Each hub owner books in arrival order, including parcels slipping into the merged hub. Buffer missing sequence numbers and restore global quote order. Persist capacity updates with their results and rule version for replay. On the one-million-order dispatch spike, one hub had 33.9% of dispatched orders. Eight threads sped up dispatch 1.67× on one machine.</p><p id="noteSource">Sources · Challenge README §3.1 scale question · ADR 0007 · docs/experiments/hub-scale-skew-and-burst.md, real-load-1m row.</p></template>
+  <template class="notes"><p>The daily average is about 231 orders per second. Peak rate, retention and recovery decide whether to distribute. Start with a single active owner and standby, whose safety depends on replicated durable state and exactly one active owner after takeover. Both pieces are proposed.</p><p>If hub partitioning becomes necessary, deduplicate by ID before routing, because a changed repeat could name another hub. Each hub owner books in arrival order, including parcels slipping into the merged hub. Buffer missing sequence numbers and restore global quote order. Persist capacity updates with their results and rule version for log recovery. On the one-million-order dispatch spike, one hub had 33.9% of dispatched orders. Eight threads sped up dispatch 1.67× on one machine.</p><p id="noteSource">Sources · Challenge README §3.1 scale question · ADR 0007 · docs/experiments/hub-scale-skew-and-burst.md, real-load-1m row.</p></template>
 </section>
 
 <section class="slide frame blue ai-work" data-title="How we assigned and reviewed AI work">
@@ -681,14 +681,14 @@ Print shows both records. Neither time covers the checkout demo. Sources are in 
   <div class="slide-body">
     <div class="work-steps">
       <div><h3>Set the task</h3><p>Thomas set scope and policy. Grace supplied the brief and defined correctness work.</p></div>
-      <div><h3>Assign files</h3><p>A coordinator sent scoped briefs. Builders, researchers and writers owned separate files.</p></div>
+      <div><h3>Assign files</h3><p>A coordinator sent scoped briefs. Builders, researchers and authors owned separate files.</p></div>
       <div><h3>Review and verify</h3><p>A different model reviewed read-only. Findings went back to the owner.</p></div>
     </div>
     <dl class="ledger ai-examples" data-step="1">
       <div><dt>Engine builder</dt><dd>Failing test → implementation → red/green journal</dd></div>
       <div><dt>Research and review</dt><dd>Parser and flush experiments → ADRs and reproducible evidence</dd></div>
     </dl>
-    <p class="foot align-bottom">The team made product decisions and checked work with lint, focused tests and Python oracle parity.</p>
+    <p class="foot align-bottom">The team made product decisions and checked work with lint, focused tests and byte-for-byte checks against the independent Python version.</p>
   </div>
   <template class="notes"><p>Thomas led the rebuild through a coordinator using omp and herdr. Share the saved test-first-engine-build brief as an example: named inputs and file ownership, an actual failing fixture before code, and red/green evidence in S0–S8. Workers did not commit; the coordinator integrated checked slices. An outside reader caught a mismatch between an ADR that claimed eager routes and the lazy cache in code.</p><p>Grace drove the follow-up from the public specification, reviewed regression proposals and approved widening the money representation after the overflow was reproduced. The scoped assistant wrote fixtures and tests. Checks also covered reflection errors and clock-purity. On writing quality, Thomas caught an instruction to shorten ADRs dropping rationale and citations. Review restored them and required source checks. An over-wide routing brief cost rework when van and split routing were removed; scope became an explicit human decision before spinning up work.</p><p id="noteSource">Sources · AGENTS.md · docs/working-with-ai.md · docs/ai-briefs/test-first-engine-build.md, controls-and-checks.md, adr-review.md · dev/journals/cc4-build-journal.md.</p></template>
 </section>
@@ -705,10 +705,10 @@ Print shows both records. Neither time covers the checkout demo. Sources are in 
         <tr><th scope="row">Later 5 kg order</th><td>No quote reaches the caller.</td><td><span data-step="1">Quote returned. Same day fills exactly.</span></td></tr>
       </tbody>
     </table>
-    <p class="tech-caption" data-step="1"><strong>Fix.</strong> Classify digits and decimal position first. Test the whole stream, including replays and the next valid order.</p>
+    <p class="tech-caption" data-step="1"><strong>Fix.</strong> Classify digits and decimal position first. Test the whole stream, including duplicates and the next valid order.</p>
     <p class="foot align-bottom">Selected checkpoints from the CLI regression. It also covers error priority and trace mode.</p>
   </div>
-  <template class="notes"><p>The older AI-assisted fix was meant to preserve exact integers. A read-only comparison of builds showed that expanding a short scientific-notation token could stop the process before the capacity rejection or the next order. The current Jackson path reads token text and classifies it using digits and decimal position. The table highlights three checkpoints; the real regression includes several other invalid inputs and duplicate IDs in between. It asserts the exact quote sequence in both trace modes.</p><p>Another assistant mistake was a test helper named <code>quote</code>, a Clojure special form. It returned data without calling dispatch, which the pickup and fare assertions caught. The helper was renamed, expectations stayed fixed and both scenarios also matched through the CLI and oracle. Whole-output assertions matter when failures can skip the path being tested.</p><p id="noteSource">Sources · docs/working-with-ai.md, Grace’s requirements and correctness review and Numeric JSON follow-up · ADR 0010 · core/normalize.clj · cli_and_flush_test.clj, legal-numeric-tokens-preserve-rejection-precedence-replay-and-stream-progress.</p></template>
+  <template class="notes"><p>The older AI-assisted fix was meant to preserve exact integers. A read-only comparison of builds showed that expanding a short scientific-notation token could stop the process before the capacity rejection or the next order. The current Jackson path reads token text and classifies it using digits and decimal position. The table highlights three checkpoints; the real regression includes several other invalid inputs and duplicate IDs in between. It asserts the exact quote sequence in both trace modes.</p><p>Another assistant mistake was a test helper named <code>quote</code>, a Clojure special form. It returned data without calling dispatch, which the pickup and fare assertions caught. The helper was renamed, expectations stayed fixed and both scenarios also matched through the CLI and the Python check. Whole-output assertions matter when failures can skip the path being tested.</p><p id="noteSource">Sources · docs/working-with-ai.md, Grace’s requirements and correctness review and Numeric JSON follow-up · ADR 0010 · core/normalize.clj · cli_and_flush_test.clj, legal-numeric-tokens-preserve-rejection-precedence-replay-and-stream-progress.</p></template>
 </section>
 
 <section class="slide frame blue lessons" data-title="Lessons from the experiments">
@@ -716,10 +716,10 @@ Print shows both records. Neither time covers the checkout demo. Sources are in 
   <div class="slide-body">
     <div class="lessons-list">
       <article><h3>A fast file run can hide delayed replies</h3><p>Flushing at EOF took 8.02 s. Flushing each quote took 9.83 s and kept replies visible while stdin was open.</p></article>
-      <article><h3>A faster pricing stage adds ordering work</h3><p>Batched pricing took 2.63 s vs. 5.12 s sequential in a spike. Booking and replies still need input order.</p></article>
+      <article><h3>A faster pricing stage adds ordering work</h3><p>Batched pricing took 2.63 s vs. 5.12 s sequential in a spike. Booking and replies still need arrival order.</p></article>
       <article><h3>More workers leave the busiest hub busy</h3><p>One hub took 33.9% of dispatches. Eight threads improved dispatch by 1.67× in the same-machine spike.</p></article>
     </div>
-    <p class="tech-caption" data-step="1"><strong>Production next step.</strong> Measure peaks and deduplication retention. Test durable replay and failover before partitioning bookings.</p>
+    <p class="tech-caption" data-step="1"><strong>Production next step.</strong> Measure peaks and deduplication retention. Test log recovery and failover before partitioning bookings.</p>
     <p class="foot align-bottom">Prototype and dispatch experiments. The verified 11.02 s is a separate submission run.</p>
   </div>
   <template class="notes"><p>Flush-at-EOF is suitable for a file caller that closes stdin, but it can starve an interactive caller waiting for a quote. A readiness heuristic was also tried and could leave a quote buffered when the next input line arrived partially. The team accepted the cost and chose per-line flush. The 8.02 and 9.83 numbers are three-run medians in a prototype.</p><p>The 2.63 versus 5.12 numbers are single runs on the prototype’s gzipped 1M stream with Java 21 batched pricing against sequential eager routes. This measured a real gain without changing quote bytes, but the rules still need dispatch in order. The baseline meets the budget sequentially with fewer coordination obligations. Dispatch skew was a separate one-machine, seven-hub experiment.</p><p>For production, limit retained IDs deliberately, version rules used by replay, make reservation and stored result durable together, and test crash/takeover behavior. Separate headroom on a fixture from capacity under a real hub mix. For AI work, retain the failing stream and exact expected outputs alongside the fix.</p><p id="noteSource">Sources · flush-policy-interactive-pipe.md · parallel-pricing-gain.md · hub-scale-skew-and-burst.md · ADR 0006 and 0007 · docs/working-with-ai.md.</p></template>
@@ -737,7 +737,7 @@ Print shows both records. Neither time covers the checkout demo. Sources are in 
     <pre class="command"><code>./run.sh ../data &lt; orders.jsonl</code></pre>
     <p class="foot align-bottom">Switch to the terminal for the real launcher. The rehearsal guide includes a ready-to-paste walkthrough.</p>
   </div>
-  <template class="notes"><p>Switch to the terminal for the real run. From <code>coding-challenge-4/last_minute</code>, prebuild with <code>./run.sh --setup-only</code>. Use the rehearsal guide command to run each selected public block in a fresh process and the repeat-ID pair in one process. Watch total, dates, distance and duplicate. The two July examples must start from equal hub state. The wire quote does not have a hub field.</p><p>Without a terminal, reveal the expected outputs here and walk through the CLI and capacity regression as a code walkthrough. Use the slide’s expected outputs to walk through the three merchant questions if a terminal is unavailable.</p><p id="noteSource">Sources · last_minute/run.sh · examples/worked-examples.json, blocks 0007, 0008, 0016/0017 and 0020 · Challenge README §§2.7 and 3.2 · Season README, Demo Day.</p></template>
+  <template class="notes"><p>Switch to the terminal for the real run. From <code>coding-challenge-4/last_minute</code>, prebuild with <code>./run.sh --setup-only</code>. Use the rehearsal guide command to run each selected public block in a fresh process and the repeat-ID pair in one process. Watch total, dates, distance and duplicate. The two July examples must start from the same state. The wire quote does not have a hub field.</p><p>Without a terminal, reveal the expected outputs here and walk through the CLI and capacity regression as a code walkthrough. Use the slide’s expected outputs to walk through the three shop questions if a terminal is unavailable.</p><p id="noteSource">Sources · last_minute/run.sh · examples/worked-examples.json, blocks 0007, 0008, 0016/0017 and 0020 · Challenge README §§2.7 and 3.2 · Season README, Demo Day.</p></template>
 </section>
 
 <section class="slide frame blue rule" data-title="Judge’s rule change">
@@ -760,10 +760,10 @@ Print shows both records. Neither time covers the checkout demo. Sources are in 
   <div class="slide-body" style="top:229px">
     <div class="acts acts-list">
       <article class="act"><b>1</b><div><h3>Messy addresses</h3><p>Resolve familiar names and abstain on conflicts.</p></div></article>
-      <article class="act"><b>2</b><div><h3>Street access</h3><p>Vehicle fit, timed truck bans and optional OSM routing.</p></div></article>
+      <article class="act"><b>2</b><div><h3>Street access</h3><p>Vehicle fit, timed truck bans and OpenStreetMap routing.</p></div></article>
       <article class="act"><b>3</b><div><h3>Last-mile promise</h3><p>Apply city settings to an illustrative six-minute trip.</p></div></article>
-      <article class="act"><b>4</b><div><h3>Checkout holds</h3><p>16 requests for the final slot. One winner.</p></div></article>
-      <article class="act"><b>5</b><div><h3>Change a rule</h3><p>A 25 kg parcel changes vehicle when the demo cap rises.</p></div></article>
+      <article class="act"><b>4</b><div><h3>Checkout holds</h3><p>16 requests for the last room. One winner.</p></div></article>
+      <article class="act"><b>5</b><div><h3>Change a rule</h3><p>A 25 kg parcel switches when the bike weight cap rises.</p></div></article>
     </div>
     <p class="frame-note"><code>bb ext:story-demo</code> runs separate scenarios outside the judged quote pipeline.</p>
   </div>
