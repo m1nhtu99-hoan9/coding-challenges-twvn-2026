@@ -33,11 +33,14 @@ Lead with the acceptance criteria, then explain the technology, trace a parcel a
 | 12 · June price | Reveal the rounding of 36,050 to 36,000 VND. Explain the three rounding steps if asked. |
 | 13 · Address compatibility | Compare July old/new formats from equal capacity state. Contrast with a June order retaining its original pricing rules. |
 | 14–15 · Capacity and routing | Reveal bookings one at a time, then the 110 km indirect route. Explain the difference between a capacity hub and an old-province routing depot. |
-| 16–17 · Performance and scale | Qualify the 11.02 s recorded run. Explain the proposed standby, parallel pricing and ordered hub owners. |
+| 16 · One million orders | Start with AC-09’s 60 s limit. The [core prototype](../last_minute/docs/experiments/parallel-pricing-gain.md#result) took 4.88 s on uncompressed input. Reveal the [submitted engine](../last_minute/docs/reproduce.md#candidate-verification) at 11.02 s including decompression. Its million quotes matched the Python reference. The other acceptance criteria have separate checks. |
+| 17 · Scaling up | Explain the proposed standby, parallel pricing and ordered hub owners. |
 | 18–20 · AI and lessons | Show the scoped briefs and artifacts, the numeric stream regression, and how the experiments changed design decisions. |
 | 21 · Demonstration | Return to the merchant’s questions and run the launcher walkthrough below, or use the expected outputs for a code walkthrough. |
 | 22 · Live change | Rehearse the 35 to 34 km threshold. Apply the actual rule and scenario provided by the judge during the exercise. |
 | 23–24 · Appendix | Discuss the independent extension demos or simulated promise calibration when asked. |
+
+On slide 16, introduce the [checkout hold demo](../last_minute/docs/reproduce.md#step-4-verify-each-current-extension) as a separate experiment. Sixteen shops compete for the last slot and one gets it. Neither timed run includes the extensions. The prototype and submission used different code and input preparation, so the gap cannot tell us what an extension costs.
 
 ## Real CLI walkthrough for presentation day
 

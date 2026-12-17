@@ -112,12 +112,16 @@ small{font-size:22px}
 .graph .distance{position:absolute;background:#fff;padding:5px 8px;font:bold 24px/1 var(--mono);border-radius:7px}
 .graph .km120{left:260px;top:60px}.graph .km85{left:141px;top:160px}.graph .km25{left:398px;top:161px}
 .graph .route-result{position:absolute;left:95px;right:70px;bottom:5px;text-align:center}
-.bench .meter{position:relative;height:25px;border-radius:15px;background:#ebdfbe;margin:27px 0 12px;overflow:hidden;border:1px solid #a28b56}
-.bench .meter::before{content:"";display:block;width:18.3667%;height:100%;background:#277252}
-.bench .scale{display:flex;justify-content:space-between;font:700 18px/1.2 var(--mono)}
-.bench .big-stat{font:bold 88px/.97 var(--mono);letter-spacing:-.085em}
-.bench p{margin-top:13px}
-.bench .bench-check{margin-top:29px}
+.bench .run{display:grid;grid-template-columns:1fr 340px;align-items:center;gap:32px;padding:24px 0}
+.bench .run h3{font-size:37px;margin-bottom:10px}
+.bench .run p{font-size:25px;color:var(--muted)}
+.bench .run strong{font:700 72px/1 var(--mono);font-variant-numeric:tabular-nums;text-align:right;color:var(--blue);letter-spacing:-.05em}
+.bench .submission{border-top:2px solid #ded6c8}
+.bench .submission p+p{margin-top:9px;color:var(--ink)}
+.bench .takeaway{border-top:2px solid #ded6c8;padding-top:38px}
+.bench .takeaway p{max-width:900px;margin-top:13px;font-size:30px}
+.bench .hold-demo{margin-top:27px;padding:22px 26px;background:#fff8d7}
+.bench .hold-demo p{font-size:26px;margin-top:8px}
 .scale-steps{margin:19px 0 29px}
 .scale-steps .node{font-size:25px;min-height:79px}
 .ai .note{min-height:169px}
@@ -618,17 +622,38 @@ verification: parent browser render and PDF inspection; source code read only.
   <template class="notes"><p>Ask which route wins, then reveal the shorter pair. Dijkstra runs on the old-province depot graph when that unordered pair is first needed. The cache also remembers unreachable pairs. Eager all-pairs would make subsequent reads simple but spends startup time and memory on pairs never used.</p><p>The dated roads rule can change the vehicle, fuel, hub and extra transit days. A Hồ Chí Minh City ward can still use an old Bình Dương depot. The direct-road example is 110 km in order-0020. The demo rule change uses a separate 35 km route.</p><p id="noteSource">Sources · Challenge README §2.5 · order-0020 · core/routes.clj and core/pricing.clj · ADR 0006 · routes_dispatch_and_compat_test.clj.</p></template>
 </section>
 
-<section class="slide frame blue bench" data-title="One million orders in 11.02 seconds">
-  <header class="top"><h2>11.11 load verification</h2></header>
+<!-- VIEW SPEC · AC-09
+Judges see elapsed seconds per million orders, with the input conditions beside each run.
+Next reveals the submitted CLI record and an independent extension scenario. Back restores the prototype decision.
+Print shows both records. Neither time covers the checkout demo. Sources are in the presenter notes.
+-->
+<section class="slide frame blue bench" data-title="One million orders in under 60 seconds">
+  <header class="top"><p class="small-label">AC-09 · November 11 sale</p><h2>One million orders in under 60 seconds</h2></header>
   <div class="slide-body">
-    <p class="small-label">Public load fixture · 1,000,000 orders</p>
-    <div class="big-stat">11.02 s</div>
-    <div class="meter" role="img" aria-label="11.02 seconds, about 18 percent of the 60-second budget"></div>
-    <div class="scale"><span>0 s</span><span>60 s budget</span></div>
-    <div class="bench-check evidence-line" data-step="1"><b>1,000,000 output lines</b><span>Same SHA-256 as the independent Python reference</span></div>
-    <p class="foot align-bottom">Verified revision 08466b1 · OpenJDK 25 · Decompression included · Setup excluded</p>
+    <div class="run">
+      <div><h3>Core prototype</h3><p>Single thread · Uncompressed input · JDK 21</p></div>
+      <strong>4.88 s</strong>
+    </div>
+    <div class="takeaway" data-state="0">
+      <h3>One thread met the time limit.</h3>
+      <p>We could book parcels in arrival order without coordinating multiple workers.</p>
+    </div>
+    <div data-step="1">
+      <div class="run submission">
+        <div>
+          <h3>Submitted engine</h3>
+          <p>Decompression included · Setup excluded · JDK 25</p>
+          <p>All 22 example orders passed.<br>All one million quotes matched the Python reference.</p>
+        </div>
+        <strong>11.02 s</strong>
+      </div>
+      <div class="hold-demo">
+        <h3>Separate extension demo · Can two shops hold the last slot?</h3>
+        <p>16 shops request the slot at once. Only one can hold it while the buyer pays.</p>
+      </div>
+    </div>
   </div>
-  <template class="notes"><p>Bring in correctness after timing. This is the recorded run at 08466b1, with 19 example blocks, 22 orders, 61 engine tests and 1,153 assertions in the same verification record. It is a batch result on the public fixture.</p><p>Per-line flushing cost about 1.8 s in the prototype comparison and made every complete quote visible through an open pipe. Batched parallel pricing was faster in a separate spike. The submitted ordered path clears the budget with simpler state ownership. Batch throughput cannot answer request-tail latency or restart recovery.</p><p id="noteSource">Sources · submission branch docs/reproduce.md, Candidate verification (08466b1) · Challenge README §2.8 · ADR 0006 · flush-policy-interactive-pipe.md · parallel-pricing-gain.md.</p></template>
+  <template class="notes"><p>AC-09 asks for a million orders in under a minute. The early Clojure prototype took 4.88 s in one run on an already uncompressed file. That answered the throughput question. Other acceptance criteria need their own checks.</p><p>Reveal the submitted Clojure engine. At 08466b1 the recorded 11.02 s included decompression and excluded setup. The independent Python check ran separately. Both outputs contained one million lines and had the same SHA-256 digest. All 19 public example blocks covering 22 orders also passed.</p><p>The two runs used different implementations, JVMs and input conditions. Neither timed the extensions. In the separate checkout demo, 16 shops try to hold one slot before paying. Only one gets the hold. Slide 23 shows the other demos.</p><p id="noteSource">Sources · Challenge README §2.8 · last_minute/docs/experiments/parallel-pricing-gain.md, line 50 · dev/spikes/parallel-pricing-gain/time-1m.txt · docs/reproduce.md, lines 77 and 85 · docs/extensions/capacity-hold.md · ADR 0006.</p></template>
 </section>
 
 <section class="slide frame blue scale-slide" data-title="Next year: 20 million orders">
