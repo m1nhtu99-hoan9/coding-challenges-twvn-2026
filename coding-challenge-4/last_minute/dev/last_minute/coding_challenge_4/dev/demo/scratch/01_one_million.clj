@@ -1,14 +1,15 @@
 ;; Scene 1: 1,000,000-order stream, merger day, duplicate replay, and scaling to 20M.
 ;; Aliases:      -A:test:ext-http (or -A:test:ext-http:ext-routing)
 ;; Working dir:  coding-challenge-4/last_minute
-;; How to run:   In Cursive, Load File in REPL (or switch to demo.one-million), then
+;; How to run:   In Cursive, Load File in REPL (or switch to last-minute.coding-challenge-4.dev.demo.scratch.01-one-million), then
 ;;               evaluate each form inside (comment ...) one at a time. The comment
 ;;               block itself evaluates to nil.
 ;; Run time:     under 2 seconds per form (5d streams 100,000 rows in ~1 second)
 ;; Outputs:      sections 1-4 recorded against a283444 (committed in bf8b2bd);
 ;;               section 5 recorded against bfa99c5 (race timings vary slightly per run)
 
-(ns demo.one-million
+(ns last-minute.coding-challenge-4.dev.demo.scratch.01-one-million
+  "Scene 1 scratchpad illustrating ADR 0006 (one writer and ordered output) and ADR 0007 (from 1M to 20M orders)."
   (:require [clojure.java.io :as io]
             [jsonista.core :as json]
             [last-minute.coding-challenge-4.core.dispatch :as dispatch]
@@ -142,6 +143,7 @@
   ;; takeover (not built)                         | host; acknowledgement timing is part of the failure contract)       |
 
   ;; 5a. Updating a shared value: can two threads double-book an immutable hub map?
+  ;; Spike probe: dev/spikes/scale-ownership-counterexamples/src/scale_ownership/c1.clj
   ;; Terms: atom (holder for a changing value), reset! (replace it unconditionally),
   ;; swap! (retry an update function against the current value until it wins).
   ;; Prediction: publishing with reset! grants two 60 kg holds on a 60 kg hub (only one survives);
@@ -176,6 +178,7 @@
   ;; Means: immutable values preserve a snapshot; swap! prevents lost updates on one hub; the baseline intake-ordered loop preserves arrival order.
 
   ;; 5b. Wrong partition key (the field used to pick which replica handles an order):
+  ;; Spike probe: dev/spikes/scale-ownership-counterexamples/src/scale_ownership/c2.clj
   ;; Independent-state simulation in one JVM using real dispatch/dispatch-order!.
   ;; Prediction: hub-keyed partition books both changed-hub retries (15 kg each); pre-merger province
   ;; partition books 95,000 g onto Hồ Chí Minh's 80,000 g 2025-07-01 cap while one writer slips hcmc-1 to 2025-07-02.
@@ -217,6 +220,7 @@
   ;; Means: safe partitioning requires deduplicating by order_id first, then owning each hub by its post-merger key.
 
   ;; 5c. Storage seam: can you just swap the mutable maps for a database without changing dispatch?
+  ;; Spike probe: dev/spikes/scale-ownership-counterexamples/src/scale_ownership/c3.clj
   ;; Injected write failure in one JVM (models a crash between separate writes, not a killed process or live database).
   ;; Prediction: if SeenOrders fails after record-weight! succeeds, retrying the same order_id sees
   ;; :duplicate false and books 20,000 g instead of 10,000 g.
@@ -245,6 +249,7 @@
   ;; Means: pure pricing stays the same, but durable storage must commit capacity and first-seen ID together atomically.
 
   ;; 5d. Is 20M orders/day a throughput problem, or a skew, memory, and failover problem?
+  ;; Spike probe: dev/spikes/scale-ownership-counterexamples/src/scale_ownership/c4.clj
   ;; Single-JVM prefix (100,000 rows from ../load/orders-1m.jsonl.gz; excludes stdout flush and full-retention GC).
   ;; Denominator: unique dispatched orders (excludes duplicates and rejections, matching ADR 0007:30).
   ;; Note: inverse share is an ideal dispatch-only equal-cost estimate, not a universal horizontal scaling bound

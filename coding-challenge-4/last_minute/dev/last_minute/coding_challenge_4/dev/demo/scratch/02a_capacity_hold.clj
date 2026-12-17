@@ -1,13 +1,14 @@
 ;; Scene 2a: capacity-hold HTTP service and 16-shop last-slot race.
 ;; Aliases:      -A:test:ext-http (or -A:test:ext-http:ext-routing)
 ;; Working dir:  coding-challenge-4/last_minute
-;; How to run:   In Cursive, Load File in REPL (or switch to demo.capacity-hold), then
+;; How to run:   In Cursive, Load File in REPL (or switch to last-minute.coding-challenge-4.dev.demo.scratch.02a-capacity-hold), then
 ;;               evaluate each form inside (comment ...) one at a time. The comment
 ;;               block itself evaluates to nil.
 ;; Run time:     under 2 seconds (loopback Jetty 12 starts and stops inside run-demo!)
 ;; Outputs:      recorded against source baseline a283444, committed in bf8b2bd
 
-(ns demo.capacity-hold
+(ns last-minute.coding-challenge-4.dev.demo.scratch.02a-capacity-hold
+  "Scene 2a capacity-hold scratchpad illustrating ADR 0006 (state ownership vs atomicity) and ADR 0009 (where business rules live)."
   (:require [jsonista.core :as json]
             [last-minute.coding-challenge-4.ext.http-demo :as http-demo]
             [last-minute.coding-challenge-4.ext.http-ring :as http]
@@ -123,7 +124,7 @@
                      :headers {"content-type" "application/json"}
                      :body (ByteArrayInputStream. bs)})]
           [(:status r) (:status (json/read-value (:body r) mapper))]))))
-  ;; => (baseline a283444, committed in bf8b2bd) #'demo.capacity-hold/post-json
+  ;; => (baseline a283444, committed in bf8b2bd) #'last-minute.coding-challenge-4.dev.demo.scratch.02a-capacity-hold/post-json
 
   ;; Safe to resend: creates a fresh handler each time and runs the 5 steps in strict sequential let order.
   ;; Prediction: [201 "held"], [201 "held"], [200 "booked"], [200 "booked"], [409 "rejected-no-capacity"].

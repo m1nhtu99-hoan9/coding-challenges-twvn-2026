@@ -1,13 +1,14 @@
 ;; Preflight: verify runtime versions, working directory, and data files on disk.
 ;; Aliases:      -A:test:ext-http:ext-routing
 ;; Working dir:  coding-challenge-4/last_minute
-;; How to run:   In Cursive, Load File in REPL (or switch to demo.preflight), then
+;; How to run:   In Cursive, Load File in REPL (or switch to last-minute.coding-challenge-4.dev.demo.scratch.00-preflight), then
 ;;               evaluate each form inside (comment ...) one at a time. The comment
 ;;               block itself evaluates to nil.
 ;; Run time:     under 2 seconds after the REPL is warm
 ;; Outputs:      recorded against source baseline a283444, committed in bf8b2bd
 
-(ns demo.preflight
+(ns last-minute.coding-challenge-4.dev.demo.scratch.00-preflight
+  "Demo preflight scratchpad illustrating ADR 0001 (runtime) and ADR 0005 (data loading)."
   (:require [clojure.java.io :as io]
             [last-minute.coding-challenge-4.shell.data :as sdata]))
 

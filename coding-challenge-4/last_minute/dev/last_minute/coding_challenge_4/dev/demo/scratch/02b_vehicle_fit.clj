@@ -1,13 +1,14 @@
 ;; Scene 2b: dated vehicle-fit gate and city truck-ban windows.
 ;; Aliases:      -A:test (or -A:test:ext-http:ext-routing)
 ;; Working dir:  coding-challenge-4/last_minute
-;; How to run:   In Cursive, Load File in REPL (or switch to demo.vehicle-fit), then
+;; How to run:   In Cursive, Load File in REPL (or switch to last-minute.coding-challenge-4.dev.demo.scratch.02b-vehicle-fit), then
 ;;               evaluate each form inside (comment ...) one at a time. The comment
 ;;               block itself evaluates to nil.
 ;; Run time:     under 1 second (calculations over committed JSON)
 ;; Outputs:      recorded against source baseline a283444, committed in bf8b2bd
 
-(ns demo.vehicle-fit
+(ns last-minute.coding-challenge-4.dev.demo.scratch.02b-vehicle-fit
+  "Scene 2b vehicle-fit scratchpad illustrating ADR 0003 (dated data and board lookup) and ADR 0009 (where business rules live)."
   (:require [jsonista.core :as json]
             [last-minute.coding-challenge-4.ext.data :as ext-data]
             [last-minute.coding-challenge-4.ext.vehicle-fit :as vf]))
@@ -61,13 +62,13 @@
   ;; Why: 60 kg exceeds the 20 kg motorbike cap, so it needs a truck, and 07:30 sits inside 06:00-09:00.
   ;; Prediction: {:decision :flag, :reason :truck-ban-active}.
   (def board-2026 (ext-data/vehicle-fit-board-on (ext-data/load-ext-data "data/ext") "2026-07-05"))
-  ;; => (baseline a283444, committed in bf8b2bd) #'demo.vehicle-fit/board-2026
+  ;; => (baseline a283444, committed in bf8b2bd) #'last-minute.coding-challenge-4.dev.demo.scratch.02b-vehicle-fit/board-2026
 
   (def parcel-60kg
     {:city "Hà Nội" :chargeable-weight-g 60000 :actual-weight-g 60000
      :dimensions {:length-cm 80 :width-cm 60 :height-cm 50}
      :road-access :main :departure-hour-min [7 30] :in-ban-zone? true :linehaul-km 6})
-  ;; => (baseline a283444, committed in bf8b2bd) #'demo.vehicle-fit/parcel-60kg
+  ;; => (baseline a283444, committed in bf8b2bd) #'last-minute.coding-challenge-4.dev.demo.scratch.02b-vehicle-fit/parcel-60kg
 
   (vf/decide-vehicle board-2026 parcel-60kg)
   ;; => (baseline a283444, committed in bf8b2bd) {:decision :flag, :reason :truck-ban-active}

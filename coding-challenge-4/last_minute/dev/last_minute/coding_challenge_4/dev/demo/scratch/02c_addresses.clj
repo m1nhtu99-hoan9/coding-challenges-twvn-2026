@@ -1,13 +1,14 @@
 ;; Scene 2c: messy Vietnamese address parsing and conflict abstention.
 ;; Aliases:      -A:test (or -A:test:ext-http:ext-routing)
 ;; Working dir:  coding-challenge-4/last_minute
-;; How to run:   In Cursive, Load File in REPL (or switch to demo.addresses), then
+;; How to run:   In Cursive, Load File in REPL (or switch to last-minute.coding-challenge-4.dev.demo.scratch.02c-addresses), then
 ;;               evaluate each form inside (comment ...) one at a time. The comment
 ;;               block itself evaluates to nil.
 ;; Run time:     under 1 second (rule-based Clojure gazetteer; no Python needed)
 ;; Outputs:      recorded against source baseline a283444, committed in bf8b2bd
 
-(ns demo.addresses
+(ns last-minute.coding-challenge-4.dev.demo.scratch.02c-addresses
+  "Scene 2c address-parsing scratchpad illustrating ADR 0002 (domain values) and ADR 0003 (merger-era address mapping)."
   (:require [clojure.string :as str]
             [jsonista.core :as json]
             [last-minute.coding-challenge-4.ext.address-nlp :as anlp]))
@@ -35,7 +36,7 @@
   (def panel
     (json/read-value (slurp "data/ext/address-eval-set.json")
                      (json/object-mapper {:decode-key-fn true})))
-  ;; => (baseline a283444, committed in bf8b2bd) #'demo.addresses/panel
+  ;; => (baseline a283444, committed in bf8b2bd) #'last-minute.coding-challenge-4.dev.demo.scratch.02c-addresses/panel
 
   (let [lens (sort (map #(count (:raw %)) panel))]
     {:case-count       (count panel)

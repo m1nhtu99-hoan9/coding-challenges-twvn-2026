@@ -2,15 +2,16 @@
 ;; Aliases:      -A:test:ext-address-nlp
 ;; Working dir:  coding-challenge-4/last_minute
 ;; Env var:      PYTHONDONTWRITEBYTECODE=1 (keeps shared .venv-address-nlp read-only, no .pyc writes)
-;; How to run:   In Cursive, Load File in REPL (or switch to demo.addresses-python), then
+;; How to run:   In Cursive, Load File in REPL (or switch to last-minute.coding-challenge-4.dev.demo.scratch.02c-addresses-python), then
 ;;               evaluate each form inside (comment ...) one at a time. The comment
 ;;               block itself evaluates to nil.
 ;; If it breaks: If .venv-address-nlp is missing or libpython fails to load, switch to the
-;;               rules-only file dev/demo/scratch/02c_addresses.clj (no Python needed).
+;;               rules-only file dev/last_minute/coding_challenge_4/dev/demo/scratch/02c_addresses.clj (no Python needed).
 ;; Run time:     ~3 seconds on first init-python! call, then under 1 second per form
 ;; Outputs:      recorded against source baseline bf8b2bd
 
-(ns demo.addresses-python
+(ns last-minute.coding-challenge-4.dev.demo.scratch.02c-addresses-python
+  "Scene 2c hybrid Python address-parsing scratchpad illustrating ADR 0001 (isolated extension aliases) and ADR 0002 (domain values)."
   (:require [clojure.string :as str]
             [jsonista.core :as json]
             [last-minute.coding-challenge-4.ext.address-nlp :as anlp]
@@ -47,7 +48,7 @@
   (def panel
     (json/read-value (slurp "data/ext/address-eval-set.json")
                      (json/object-mapper {:decode-key-fn true})))
-  ;; => (baseline bf8b2bd) #'demo.addresses-python/panel
+  ;; => (baseline bf8b2bd) #'last-minute.coding-challenge-4.dev.demo.scratch.02c-addresses-python/panel
 
   (let [raws (map :raw panel)]
     {:rows              (count panel)
@@ -68,7 +69,7 @@
   ;; Side-by-side thesis check: send the SAME 42 sampled rows to rules-only and hybrid Python in ONE REPL.
   ;; Only non-auto, non-conflict rows reach Python (7 of 42); the other 35 stay deterministic.
   (def gaz (anlp/load-gazetteer "../data" "data/ext"))
-  ;; => (baseline bf8b2bd) #'demo.addresses-python/gaz
+  ;; => (baseline bf8b2bd) #'last-minute.coding-challenge-4.dev.demo.scratch.02c-addresses-python/gaz
 
   (let [score (fn [parse-fn]
                 (let [pairs (mapv (fn [row] [row (parse-fn gaz (:raw row))]) panel)
@@ -90,7 +91,7 @@
               (when (and (not= (:gold row) (:address d)) (= (:gold row) (:address h)))
                 {:idx i :bucket (:bucket row) :raw (:raw row)})))
           panel)))
-  ;; => (baseline bf8b2bd) #'demo.addresses-python/recovered-rows
+  ;; => (baseline bf8b2bd) #'last-minute.coding-challenge-4.dev.demo.scratch.02c-addresses-python/recovered-rows
 
   recovered-rows
   ;; => (baseline bf8b2bd) [{:idx 22, :bucket "typo-province-and-ward", :raw "Số 12 Lê Lợi, P. Bến Nghe, Q. 1, TP. Ho Chi Mnh"} {:idx 23, :bucket "typo-ward", :raw "Hẻm 8, P. Tan Phng, Q. 7, HCM"} {:idx 25, :bucket "landmark-only", :raw "Gần chợ Bến Thành, Q.1, TP.HCM"} {:idx 39, :bucket "hcmc-hem-typo-ward", :raw "Hẻm 55/10 Đường Bùi Viện, P. Pham Ngu Lo, Q. 1, HCM"} {:idx 40, :bucket "hcmc-hem-typo-post-merger", :raw "Hẻm 9/2 Nguyễn Công Trứ, P. Nguyen Thai Bnh, TP.HCM"}]

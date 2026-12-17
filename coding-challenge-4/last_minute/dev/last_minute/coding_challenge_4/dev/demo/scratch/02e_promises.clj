@@ -1,13 +1,14 @@
 ;; Scene 2e: last-mile arrival-time promises, city calibration, and SLA rules.
 ;; Aliases:      -A:test (or -A:test:ext-http:ext-routing)
 ;; Working dir:  coding-challenge-4/last_minute
-;; How to run:   In Cursive, Load File in REPL (or switch to demo.promises), then
+;; How to run:   In Cursive, Load File in REPL (or switch to last-minute.coding-challenge-4.dev.demo.scratch.02e-promises), then
 ;;               evaluate each form inside (comment ...) one at a time. The comment
 ;;               block itself evaluates to nil.
 ;; Run time:     under 1 second (calculations over data/ext/promise-policy.json)
 ;; Outputs:      recorded against source baseline a283444, committed in bf8b2bd
 
-(ns demo.promises
+(ns last-minute.coding-challenge-4.dev.demo.scratch.02e-promises
+  "Scene 2e arrival-promise scratchpad illustrating ADR 0004 (pure extension calculations beside baseline promises)."
   (:require [jsonista.core :as json]
             [last-minute.coding-challenge-4.ext.data :as ext-data]
             [last-minute.coding-challenge-4.ext.routing-promise :as rprom]))

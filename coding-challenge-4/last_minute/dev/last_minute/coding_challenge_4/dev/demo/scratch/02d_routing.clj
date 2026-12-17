@@ -1,14 +1,15 @@
 ;; Scene 2d: street routing profiles, ban polygons, and the 50 m snap guard.
 ;; Aliases:      -A:test:ext-routing (or -A:test:ext-http:ext-routing)
 ;; Working dir:  coding-challenge-4/last_minute
-;; How to run:   In Cursive, Load File in REPL (or switch to demo.routing), then
+;; How to run:   In Cursive, Load File in REPL (or switch to last-minute.coding-challenge-4.dev.demo.scratch.02d-routing), then
 ;;               evaluate each form inside (comment ...) one at a time. The comment
 ;;               block itself evaluates to nil.
 ;; Run time:     under 3 seconds with a local city .osm.pbf extract
 ;; Outputs:      recorded against source baseline a283444, committed in bf8b2bd
 ;;               (with CC4_OSM_PBF pointing at an existing local hanoi-center.osm.pbf)
 
-(ns demo.routing
+(ns last-minute.coding-challenge-4.dev.demo.scratch.02d-routing
+  "Scene 2d street-routing scratchpad illustrating ADR 0001 (isolated extension aliases) and ADR 0003 (dated ban polygons)."
   (:require [clojure.data.csv :as csv]
             [clojure.java.io :as io]
             [jsonista.core :as json]
@@ -50,7 +51,7 @@
                  {:city city :ward ward :lat (Double/parseDouble lat) :lon (Double/parseDouble lon) :in-ban-zone? (= "true" ban)})]
       (mapv pick (concat (take 2 (filter #(= "Hà Nội" (first %)) rows))
                          (take 2 (filter #(= "Hồ Chí Minh" (first %)) rows))))))
-  ;; => (baseline a283444, committed in bf8b2bd) #'demo.routing/sample-wards
+  ;; => (baseline a283444, committed in bf8b2bd) #'last-minute.coding-challenge-4.dev.demo.scratch.02d-routing/sample-wards
 
   sample-wards
   ;; => (baseline a283444, committed in bf8b2bd) [{:city "Hà Nội", :ward "Hoàn Kiếm", :lat 21.0265, :lon 105.8485, :in-ban-zone? true} {:city "Hà Nội", :ward "Hàng Bạc", :lat 21.0338, :lon 105.8528, :in-ban-zone? true} {:city "Hồ Chí Minh", :ward "Sài Gòn", :lat 10.7798, :lon 106.7, :in-ban-zone? true} {:city "Hồ Chí Minh", :ward "Bến Nghé", :lat 10.7805, :lon 106.7015, :in-ban-zone? true}]
@@ -60,7 +61,7 @@
     (let [env-pbf (System/getenv "CC4_OSM_PBF")]
       (first (filter #(and % (.exists (io/file %)))
                      [env-pbf ".map-cache/hanoi-center.osm.pbf" ".map-cache/vietnam-261209.osm.pbf"]))))
-  ;; => (baseline a283444, committed in bf8b2bd) #'demo.routing/hanoi-pbf
+  ;; => (baseline a283444, committed in bf8b2bd) #'last-minute.coding-challenge-4.dev.demo.scratch.02d-routing/hanoi-pbf
 
   ;; 3. PICK ONE ROW: route from sample-wards[0] (Hoàn Kiếm) to sample-wards[1] (Hàng Bạc) at 11:00 by light truck.
   ;; same data, same REPL, now the production function

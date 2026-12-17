@@ -110,3 +110,8 @@ Switching between sequential and batched pricing touches only the stream namespa
 - Do the judges feed an interactive pipe or whole files? The brief does not say.
 - Do the judges compare raw text or parsed JSON? The brief does not say.
 - After the judged `./run.sh` baseline clears every acceptance criterion, should the team add a thin HTTP or gRPC delivery wrapper as a post-baseline extension?
+
+## Scratchpads
+
+- [01_one_million.clj](../../dev/last_minute/coding_challenge_4/dev/demo/scratch/01_one_million.clj)
+- [02a_capacity_hold.clj](../../dev/last_minute/coding_challenge_4/dev/demo/scratch/02a_capacity_hold.clj)
