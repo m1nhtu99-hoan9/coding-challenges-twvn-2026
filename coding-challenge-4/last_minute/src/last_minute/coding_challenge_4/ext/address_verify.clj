@@ -213,11 +213,26 @@
       (let [n (apply max (map (comp count :toks) hits))]
         [n (into #{} (comp (filter #(= n (count (:toks %)))) (mapcat :pairs)) hits)]))))
 
+(def ^:private free-text-tail-words
+  "Leading words that begin a street, house-number, or delivery-note tail rather than
+  part of an administrative name."
+  [["số"] ["so"] ["hẻm"] ["hem"] ["ngõ"] ["ngo"] ["ngách"] ["ngach"]
+   ["đường"] ["duong"] ["phố"] ["pho"] ["gọi"] ["goi"] ["giao"]
+   ["liên" "hệ"] ["lien" "he"] ["tòa"] ["toa"] ["tầng"] ["tang"] ["lầu"] ["lau"]
+   ["chung" "cư"] ["chung" "cu"] ["lô"] ["lo"] ["căn"] ["can"]])
+
+(defn- free-text-tail-at? [toks k]
+  (let [t (:t (nth toks k))]
+    (or (boolean (re-find #"^\d" t))
+        (boolean (some #(exact-at? toks k %) free-text-tail-words)))))
+
 (defn- tagged-boundary? [entries toks k]
   (or (>= k (count toks))
       (:sep? (nth toks k))
       (some? (tag-at toks k))
-      (some? (longest-entry entries toks k false))))
+      (some? (longest-entry entries toks k false))
+      (boolean (some #(exact-at? toks k %) landmark-words))
+      (free-text-tail-at? toks k)))
 
 (defn- skip-unknown-tagged [entries toks start]
   (loop [k (long start)]
@@ -266,12 +281,15 @@
 
 (def ^:private phone-re #"\+?84\d{8,10}|\b0\d{9,10}\b")
 
+(defn- strip-phones [s]
+  (str/trim (str/replace (str s) phone-re "")))
+
 (defn proposal-request
   "Returns the `ProposalRequest` for raw address text `raw`: the text without phone
   numbers, its canonical token form, and room for three candidates. `ref` is unused
   today and keeps the signature of a reference-aware request."
   [_ref raw]
-  (let [text (str/trim (str/replace (str raw) phone-re ""))]
+  (let [text (strip-phones raw)]
     {:text text
      :canonical (str/join " " (token-strings text))
      :max-candidates 3}))
@@ -308,7 +326,7 @@
   [ref raw response]
   (if-not (m/validate ProposalResponse response)
     {:decision :not-sure :reasons [:malformed-response]}
-    (let [{:keys [mentions unknown-tagged? landmark?]} (scan (:entries ref) (tokens raw))
+    (let [{:keys [mentions unknown-tagged? landmark?]} (scan (:entries ref) (tokens (strip-phones raw)))
           found (readings ref mentions)
           proposed (into #{}
                          (map (fn [c] {:province (resolve-key ref :province (:province c))

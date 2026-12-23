@@ -110,7 +110,7 @@
       (let [m (rprom/city-promise-model policy city)
             p (rprom/compute-last-mile-promise {:status :ok :duration-ms (long (* base-min 60000.0))} policy city)]
         (println (format "  City %s joint-tuned p90: %.2fx + %.1f min -> %.1f min promise (SLA grace=%.0f min, credit=%d VND)"
-                         city (double (:slope m)) (double (:buffer-min m))
+                         city (:slope m) (:buffer-min m)
                          (double (:eta-min p))
                          (double (get-in policy [:sla :grace-min]))
                          (long (get-in policy [:sla :credit-vnd]))))))))

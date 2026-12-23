@@ -10,8 +10,22 @@ MIXES=${MIXES:-"1 10 100"}
 STEPS=${STEPS:-"1000 4000 8000 16000 24000 32000 48000 64000"}
 PORT=19301
 BASE="http://127.0.0.1:$PORT"
-DEFAULT_DURATION_S=${DURATION:-20s}
-DEFAULT_DURATION_S=${DEFAULT_DURATION_S%s}
+DEFAULT_DURATION_S=$(mise exec -- bb -e "
+(let [raw (first *command-line-args*)
+      parts (re-seq #\"(\d+(?:\.\d+)?)(ms|s|m|h)\" raw)]
+  (when (or (empty? parts) (not= raw (apply str (map first parts))))
+    (binding [*out* *err*] (println (str \"Unsupported DURATION format: \" raw)))
+    (System/exit 2))
+  (let [secs (reduce (fn [acc [_ n u]]
+                       (let [v (Double/parseDouble n)]
+                         (+ acc (case u \"ms\" (/ v 1000.0) \"s\" v \"m\" (* v 60.0) \"h\" (* v 3600.0)))))
+                     0.0 parts)
+        whole (long (Math/floor secs))]
+    (when (< whole 1)
+      (binding [*out* *err*] (println (str \"DURATION must be at least 1s: \" raw)))
+      (System/exit 2))
+    (println whole)))
+" -- "${DURATION:-20s}")
 MAX_HOLDS_PER_DAY=$(mise exec -- bb -e "
 (require '[cheshire.core :as j])
 (let [hubs (filter #(and (pos? (or (:count %) 0)) (:capacity_g %)) (:hubs (j/parse-string (slurp (first *command-line-args*)) true)))

@@ -93,7 +93,7 @@
            {:keys [slope buffer-min source]} (city-promise-model policy city)
            multipliers (:multipliers policy)
            p90-mult (double (get multipliers :p90))
-           p90-raw (+ (* base-min (double slope)) (double buffer-min))
+           p90-raw (+ (* base-min slope) buffer-min)
            scale (fn [p] (round-1dp (* p90-raw (/ (double (get multipliers p)) p90-mult))))]
        (assoc base-prom
               :slope slope

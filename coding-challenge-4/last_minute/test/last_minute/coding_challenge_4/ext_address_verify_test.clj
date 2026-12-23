@@ -49,10 +49,10 @@
   [w (str "Phường " w) (str "P. " w) (str "P." w) (str "Xã " w) (str "X. " w)])
 
 (def ^:private distractors
-  ["Số 12" "12/4" "123/4B" "Hẻm 45/12" "đường Lê Lợi" "Nguyễn Huệ" "phố Lý Thường Kiệt"
+  ["Số 12" "12/4" "123/4B" "Hẻm 45/12" "đường Lê Lợi" "đường Nguyễn Huệ" "phố Lý Thường Kiệt"
    "gọi trước 0909123456" "giao giờ hành chính"])
 
-(def ^:private separators [", " "; " " - " " / " ","])
+(def ^:private separators [", " "; " " - " " " " / " ","])
 
 (defn- render
   "Renders `parts` (vectors of surface forms) with choice indexes `picks`, order `order`,
@@ -224,3 +224,14 @@
         (is (empty? (:candidates prop-resp)))
         (is (= :not-sure (:decision verdict)))
         (is (some #{:unknown-tagged-name} (:reasons verdict)))))))
+
+(deftest trailing-phone-and-delivery-note-without-comma-stay-sure
+  (doseq [[raw expected]
+          [["P. Sài Gòn, TP. Hồ Chí Minh 0909123456"
+            {:province "Hồ Chí Minh" :district nil :ward "Sài Gòn"}]
+           ["P. Bến Nghé, Q.1, TP. Hồ Chí Minh giao giờ hành chính"
+            {:province "Hồ Chí Minh" :district "Quận 1" :ward "Bến Nghé"}]]]
+    (testing raw
+      (let [verdict (decide raw)]
+        (is (= :sure (:decision verdict)))
+        (is (= expected (:address verdict)))))))
