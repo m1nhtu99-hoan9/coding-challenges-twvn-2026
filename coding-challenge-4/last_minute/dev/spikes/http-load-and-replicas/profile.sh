@@ -21,10 +21,14 @@ wait_health "$BASE"
 DURATION=15s step '{"phase":"warmup"}' "$BASE" 200 "$R" 2025-10-01 "$OUT/warm-little.json" /dev/null "$BASE"
 for vus in 1 8 64; do
   BASE=$BASE VUS=$vus SUMMARY="$OUT/closed-$vus.json" "$K6" run --quiet "$SPIKE/closed.js" > /dev/null 2>&1
-  jq -c --arg v "$vus" '{vus: ($v|tonumber), rps: .metrics.http_reqs.values.rate,
-      avg_ms: .metrics.http_req_duration.values.avg,
-      little_L: (.metrics.http_reqs.values.rate * .metrics.http_req_duration.values.avg / 1000)}' \
-    "$OUT/closed-$vus.json" >> "$OUT/little.jsonl"
+  mise exec -- bb -e "
+(require '[cheshire.core :as j])
+(let [[vus path] *command-line-args*
+      m (:metrics (j/parse-string (slurp path) true))
+      rps (get-in m [:http_reqs :values :rate])
+      avg (get-in m [:http_req_duration :values :avg])]
+  (println (j/generate-string {:vus (Long/parseLong vus) :rps rps :avg_ms avg :little_L (/ (* rps avg) 1000.0)})))
+" -- "$vus" "$OUT/closed-$vus.json" >> "$OUT/little.jsonl"
 done
 stop_servers
 

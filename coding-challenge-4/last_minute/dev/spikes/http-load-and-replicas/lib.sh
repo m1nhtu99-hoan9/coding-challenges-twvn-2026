@@ -85,7 +85,8 @@ step() {
       "$K6" run --quiet "$SPIKE/lifecycle.js" > "${summary%.json}.log" 2>&1 ; } 2> "${summary%.json}.k6time" || return $?
   after=$(cpu_s "${pids[@]}")
   k6cpu=$(awk '{printf "%.2f", $1 + $2}' "${summary%.json}.k6time")
-  label=$(jq -c --argjson s "$(awk -v a="$after" -v b="$before" 'BEGIN {printf "%.2f", a - b}')" \
-    --argjson k "$k6cpu" '. + {server_cpu_s: $s, k6_cpu_s: $k}' <<< "$label")
+  local server_cpu
+  server_cpu=$(awk -v a="$after" -v b="$before" 'BEGIN {printf "%.2f", a - b}')
+  label=$(mise exec -- bb -e "(require '[cheshire.core :as j]) (println (j/generate-string (assoc (j/parse-string (first *command-line-args*) true) :server_cpu_s (Double/parseDouble (second *command-line-args*)) :k6_cpu_s (Double/parseDouble (nth *command-line-args* 2)))))" -- "$label" "$server_cpu" "$k6cpu")
   mise exec -- bb "$SPIKE/check.clj" "$label" "$summary" "$INPUTS/hubs.json" "$day" "$@" >> "$results"
 }

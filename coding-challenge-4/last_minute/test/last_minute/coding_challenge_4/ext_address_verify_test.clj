@@ -52,7 +52,7 @@
   ["Số 12" "12/4" "123/4B" "Hẻm 45/12" "đường Lê Lợi" "Nguyễn Huệ" "phố Lý Thường Kiệt"
    "gọi trước 0909123456" "giao giờ hành chính"])
 
-(def ^:private separators [", " "; " " - " " " " / " ","])
+(def ^:private separators [", " "; " " - " " / " ","])
 
 (defn- render
   "Renders `parts` (vectors of surface forms) with choice indexes `picks`, order `order`,
@@ -212,3 +212,15 @@
               (or (= :not-sure (:decision verdict))
                   (and (some #{(:address verdict)} addresses)
                        (= verdict (decide raw))))))))
+
+(deftest unknown-ward-with-known-prefix-is-rejected
+  (doseq [raw ["P. Sài Gòn Đông, TP. Hồ Chí Minh"
+               "P. Sài Gòn Đông TP. Hồ Chí Minh"
+               "Phường Bến Nghé Mới, Q. 1, TP. Hồ Chí Minh"]]
+    (testing raw
+      (let [req (av/proposal-request ref-data raw)
+            prop-resp (av/propose-mentions ref-data req)
+            verdict (av/verify ref-data raw prop-resp)]
+        (is (empty? (:candidates prop-resp)))
+        (is (= :not-sure (:decision verdict)))
+        (is (some #{:unknown-tagged-name} (:reasons verdict)))))))

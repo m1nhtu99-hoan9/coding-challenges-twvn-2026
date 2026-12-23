@@ -81,7 +81,21 @@
           (str/split lower #"[^\p{L}\p{N}]+"))))
 
 (defn- tokens [s]
-  (mapv (fn [t] (let [a (fold t)] {:t t :a a :plain? (= t a)})) (token-strings s)))
+  (let [lower (.toLowerCase (Normalizer/normalize (str s) Normalizer$Form/NFC) Locale/ROOT)
+        segments (str/split lower #"[,;\-/()\n\r]+")]
+    (into []
+          (mapcat (fn [seg]
+                    (let [ts (into []
+                                   (comp (remove str/blank?)
+                                         (mapcat #(if-let [[_ tag n] (re-matches #"(p|q|h|x|tt|tx)(\d+)" %)]
+                                                    [tag n]
+                                                    [%])))
+                                   (str/split seg #"[^\p{L}\p{N}]+"))]
+                      (map-indexed (fn [idx t]
+                                     (let [a (fold t)]
+                                       {:t t :a a :plain? (= t a) :sep? (zero? idx)}))
+                                   ts))))
+          segments)))
 
 (def ^:private tag-roles
   (let [province+district #{:province :district}]
@@ -199,6 +213,18 @@
       (let [n (apply max (map (comp count :toks) hits))]
         [n (into #{} (comp (filter #(= n (count (:toks %)))) (mapcat :pairs)) hits)]))))
 
+(defn- tagged-boundary? [entries toks k]
+  (or (>= k (count toks))
+      (:sep? (nth toks k))
+      (some? (tag-at toks k))
+      (some? (longest-entry entries toks k false))))
+
+(defn- skip-unknown-tagged [entries toks start]
+  (loop [k (long start)]
+    (if (tagged-boundary? entries toks k)
+      k
+      (recur (inc k)))))
+
 (defn- scan
   "Returns `{:mentions [{:pairs #{[role key]}}] :unknown-tagged? bool :landmark? bool}`
   for canonical tokens `toks`."
@@ -213,8 +239,11 @@
                 kept (into #{} (filter (comp roles first)) pairs)]
             (cond
               (>= j (count toks)) (recur (long j) acc)
-              (seq kept) (recur (long (+ j n)) (update acc :mentions conj {:pairs kept}))
-              :else (recur (long (inc j)) (assoc acc :unknown-tagged? true))))
+              (and (seq kept) (tagged-boundary? entries toks (+ j n)))
+              (recur (long (+ j n)) (update acc :mentions conj {:pairs kept}))
+              :else
+              (let [next-i (skip-unknown-tagged entries toks (if (seq kept) (+ j n 1) (inc j)))]
+                (recur (long next-i) (assoc acc :unknown-tagged? true)))))
           (if-let [[n pairs] (longest-entry entries toks i false)]
             (recur (long (+ i n)) (update acc :mentions conj {:pairs pairs}))
             (recur (long (+ i (long (or landmark 1)))) (cond-> acc landmark (assoc :landmark? true)))))))))
@@ -249,9 +278,9 @@
 
 (defn propose-mentions
   "Returns a `ProposalResponse` whose candidates are the mapping addresses that explain
-  every mention in the canonical text of `request` under `ref`."
+  every mention in the text of `request` under `ref`."
   [ref request]
-  (let [{:keys [mentions]} (scan (:entries ref) (tokens (:canonical request)))]
+  (let [{:keys [mentions]} (scan (:entries ref) (tokens (:text request)))]
     {:proposer :mentions
      :candidates (into []
                        (comp (take (:max-candidates request))

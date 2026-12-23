@@ -140,14 +140,22 @@
               run-sh (fs/path lb-lm "run.sh")
               _ (spit (str run-sh) "#!/usr/bin/env bash\nset -euo pipefail\nif [[ \"${1:-}\" == \"--setup-only\" ]]; then exit 0; fi\npython3 -c 'import sys; sys.stdin.read(); sys.stdout.write(\"{\\\"a\\\":1}\\n\" * 1000000)'\n")
               _ (process/shell "chmod" "+x" (str run-sh))
-              _ (spit (str (fs/path lb-oracle-dir "oracle.py")) "import sys\nsys.stdin.read()\nsys.stdout.write('{\"a\": 1}\n' * 999999)\n")
+              _ (spit (str (fs/path lb-oracle-dir "oracle.py")) "import sys\nsys.stdin.read()\nsys.stdout.write('{\"a\": 1}\\n' * 999999)\n")
               scripts-cp (str (fs/absolutize "scripts"))
               r1 (process/shell {:dir (str lb-lm) :continue true :out :string :err :string}
                                 "bb" "-cp" scripts-cp "-e" "(require '[last-minute.coding-challenge-4.checks.load-bench :as lb]) (lb/main [])")
               r2 (process/shell {:dir (str lb-lm) :continue true :out :string :err :string}
                                 "bb" "-cp" scripts-cp "-e" "(require '[last-minute.coding-challenge-4.checks.load-bench :as lb]) (lb/main [\"--with-oracle\" \"--no-expected-sha\"])")]
           (assert-exit "bench:load fails loudly on canonical output SHA-256 mismatch" 1 r1)
-          (assert-exit "bench:load --with-oracle fails loudly on byte/line-count mismatch" 1 r2))
+          (assert-exit "bench:load --with-oracle fails loudly on byte/line-count mismatch" 1 r2)
+          (if (str/includes? (str (:out r2) "\n" (:err r2)) "Line-count mismatch (engine=1000000, oracle=999999)")
+            (do
+              (println "PASS: bench:load --with-oracle reports specific line-count mismatch (not oracle SyntaxError)")
+              (swap! pass-count inc))
+            (do
+              (errln "FAIL: bench:load --with-oracle did not report expected line-count mismatch")
+              (errln (str (:out r2) "\n" (:err r2)))
+              (swap! fail-count inc))))
 
         (println (str "Summary: " @pass-count " passed, " @fail-count " failed."))
         (when-not (zero? @fail-count)

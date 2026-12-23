@@ -37,14 +37,22 @@ for n in $NS; do
 
     # 1. Direct last-capacity race: one full-capacity hold per hub to every replica.
     proof_day=2025-12-01
-    jq -c '.hubs[] | select(.capacity_g != null)' "$INPUTS/hubs.json" | while read -r h; do
-      for u in "${urls[@]}"; do
-        body=$(jq -c --arg u "$u" --arg d "$proof_day" \
-          '{hold_id: ("proof-" + .route_key + "-" + ($u | split(":")[2])), account_id: "proof",
-            vehicle, hub, day: $d, weight_g: .capacity_g}' <<< "$h")
-        code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d "$body" "$u/holds")
-        printf '%s\t%s\t%s\t%s\t%s\n' "$n" "$policy" "$(jq -r .route_key <<< "$h")" "$u" "$code"
-      done
+    mise exec -- bb -e "
+(require '[cheshire.core :as j])
+(let [[hubs-path n policy proof-day & urls] *command-line-args*
+      hubs (filter :capacity_g (:hubs (j/parse-string (slurp hubs-path) true)))]
+  (doseq [h hubs u urls]
+    (let [port (last (clojure.string/split u #\":\"))
+          body (j/generate-string {:hold_id (str \"proof-\" (:route_key h) \"-\" port)
+                                   :account_id \"proof\"
+                                   :vehicle (:vehicle h)
+                                   :hub (:hub h)
+                                   :day proof-day
+                                   :weight_g (:capacity_g h)})]
+      (println (str (:route_key h) \"\t\" u \"\t\" body)))))
+" -- "$INPUTS/hubs.json" "$n" "$policy" "$proof_day" "${urls[@]}" | while IFS=$'\t' read -r rk u body; do
+      code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d "$body" "$u/holds")
+      printf '%s\t%s\t%s\t%s\t%s\n' "$n" "$policy" "$rk" "$u" "$code"
     done >> "$OUT/ownership-proof.tsv"
 
     # 2. Oversubscription with 5 kg parcels: each hub-day fills after 8 to 20 bookings.
