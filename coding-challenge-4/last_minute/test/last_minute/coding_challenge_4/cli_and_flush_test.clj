@@ -182,6 +182,18 @@
         (doseq [f (reverse (file-seq tmp-dir))]
           (.delete ^java.io.File f))))))
 
+(deftest deeply-nested-address-fields-fail-without-limiting-ignored-fields
+  (let [nested (str (.repeat "[" 10000) "0" (.repeat "]" 10000))]
+    (doseq [address ["from" "to"]
+            field ["province" "district" "ward"]]
+      (testing (str address "." field)
+        (is (thrown-with-msg?
+             clojure.lang.ExceptionInfo #"Address fields must be scalar values"
+             (stream/read-json-line (str "{\"" address "\":{\"" field "\":" nested "}}"))))))
+    (is (= {:from {:province "Bình Dương"}}
+           (stream/read-json-line
+            (str "{\"from\":{\"extra\":" nested ",\"province\":\"Bình Dương\"}}"))))))
+
 (deftest order-id-beyond-jackson-default-limit-does-not-stop-following-orders
   (let [id (.repeat "x" 21000000)
         suffix (str "\",\"created_at\":\"2025-06-30\",\"weight_g\":1500,"

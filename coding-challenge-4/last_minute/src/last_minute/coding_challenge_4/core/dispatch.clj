@@ -70,11 +70,27 @@
     :seen-orders seen-orders
     :route-resolver (routes/make-route-resolver (:adjacency rules))}))
 
+(defn- next-pickup-search-day
+  [rules ^LocalDate day capacity weight-g]
+  (if (>= capacity weight-g)
+    (temporal/plus-days day 1)
+    (let [dates (seq (:dates (:capacity-index rules)))
+          next-board (first (drop-while #(not (.isAfter ^LocalDate % day)) dates))
+          merger (:merger-date rules)
+          next-merger (when (.isAfter ^LocalDate merger day) merger)
+          next-day (cond
+                     (nil? next-board) next-merger
+                     (nil? next-merger) next-board
+                     (.isBefore ^LocalDate next-board next-merger) next-board
+                     :else next-merger)]
+      (or next-day
+          (throw (ex-info "No future pickup day has enough capacity"
+                          {:day day :weight-g weight-g :capacity-g capacity}))))))
+
 (defn- find-and-book-pickup-day!
   "Finds and books the earliest pickup day on or after `start-day` using `rules` and `cap-book`.
-  Adds `weight-g` grams to `cap-book` for `vehicle` and the resolved hub (linear scan in slip
-  days; at most 6 days on the 1M load set). Requires single-writer access; does not bound
-  maximum slip or guard against permanently insufficient future capacity."
+  Skips intervals where capacity cannot fit the order and throws if no future interval can.
+  Requires single-writer access."
   ^LocalDate [rules cap-book vehicle origin-prov post-merger? start-day weight-g]
   (let [slot (hub-slot vehicle)
         wg (long weight-g)]
@@ -86,13 +102,13 @@
           (do
             (dispatch-state/record-weight! cap-book slot hub day wg)
             day)
-          (recur (temporal/plus-days day 1)))))))
+          (recur (next-pickup-search-day rules day cap wg)))))))
 
 (defn dispatch-order-with-trace!
   "Dispatches `order` using `rules` and `state`, returning [wire-quote trace-map].
   Remembers the first result for each order ID, including rejections; subsequent duplicates
   replay with :duplicate true and do not book capacity. Requires parsed `order` and
-  single-writer access to `state`; pickup search has no maximum-slip guard."
+  single-writer access to `state`; throws when no future capacity can fit the order."
   [rules state order]
   (let [seen (:seen-orders state)
         order-id (:order-id order)]
@@ -192,7 +208,7 @@
                               limit (capacity-for-day rules (:vehicle eval-res) hub day)]
                           (if (<= (.g chg) (- limit used))
                             [day (assoc cap k (+ used (.g chg)))]
-                            (recur (temporal/plus-days day 1)))))
+                            (recur (next-pickup-search-day rules day limit (.g chg))))))
                       promised-day (temporal/plus-days pickup-day (long (:total-transit-days eval-res)))
                       q (make-wire-quote order-id
                                          "quoted"

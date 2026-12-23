@@ -83,6 +83,53 @@
     (is (= "TOO_HEAVY" (:reason q3)))
     (is (= "2025-06-29" (:pickup_date q4)))))
 
+(deftest slipping-orders-respect-future-capacity-transitions
+  (let [address {:ward "Phú Cường" :district "Thủ Dầu Một" :province "Bình Dương"}
+        mk (fn [id grams]
+             (norm/parse-order {:order_id id :created_at "2025-06-30" :weight_g grams
+                                :from address :to address}))
+        board (fn [day merged-capacity]
+                {:effective-from (LocalDate/parse day)
+                 :motorbike-g (cond-> {"bình dương" 20000}
+                                merged-capacity (assoc "hồ chí minh" merged-capacity))
+                 :truck-g {"nam" 100000}})
+        orders [(mk "first" 15000) (mk "slip" 15000)]]
+    (doseq [merged-capacity [10000 nil]]
+      (testing (str "no later board can fit the order, merged capacity " merged-capacity)
+        (let [rules (assoc sample-rules :capacity-index
+                           (temporal/make-board-index
+                            [(board "2025-06-01" 20000)
+                             (board "2025-07-01" merged-capacity)]))
+              state (dispatch/make-stream-state rules)]
+          (is (= "2025-06-30" (:pickup_date (dispatch/dispatch-order! rules state (first orders)))))
+          (is (thrown-with-msg? clojure.lang.ExceptionInfo #"No future pickup day has enough capacity"
+                                (dispatch/dispatch-order! rules state (second orders))))
+          (is (= "2025-06-30" (:pickup_date (dispatch/dispatch-order! rules state (mk "remaining" 5000)))))
+          (is (thrown-with-msg? clojure.lang.ExceptionInfo #"No future pickup day has enough capacity"
+                                (dispatch/quote-orders-pure rules orders))))))
+    (testing "a distant increase remains eligible after an insufficient merged hub"
+      (let [rules (assoc sample-rules :capacity-index
+                         (temporal/make-board-index
+                          [(board "2025-06-01" 20000)
+                           (board "2025-07-01" 10000)
+                           (board "2100-01-01" 15000)]))
+            state (dispatch/make-stream-state rules)
+            stream (mapv #(dispatch/dispatch-order! rules state %) orders)
+            pure (dispatch/quote-orders-pure rules orders)]
+        (is (= ["2025-06-30" "2100-01-01"] (mapv :pickup_date stream)))
+        (is (= stream pure))))
+    (testing "the merger can restore capacity without a new board"
+      (let [rules (assoc sample-rules :capacity-index
+                         (temporal/make-board-index
+                          [(board "2025-06-01" 15000)
+                           (assoc-in (board "2025-06-29" 15000)
+                                     [:motorbike-g "bình dương"] 10000)]))
+            early (mapv #(assoc % :created-at (LocalDate/parse "2025-06-28")) orders)
+            state (dispatch/make-stream-state rules)
+            stream (mapv #(dispatch/dispatch-order! rules state %) early)]
+        (is (= ["2025-06-28" "2025-07-01"] (mapv :pickup_date stream)))
+        (is (= stream (dispatch/quote-orders-pure rules early)))))))
+
 (deftest large-orders-check-remaining-room-before-adding-booked-grams
   (let [day (LocalDate/parse "2025-06-28")
         rules (assoc sample-rules :capacity-index

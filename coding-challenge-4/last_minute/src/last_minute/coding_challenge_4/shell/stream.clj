@@ -34,6 +34,27 @@
       (= token JsonToken/VALUE_NULL) nil
       :else (do (.skipChildren parser) :measurement/invalid))))
 
+(defn- read-address [^JsonParser parser]
+  (if (= JsonToken/START_OBJECT (.currentToken parser))
+    (loop [address {}]
+      (let [token (.nextToken parser)]
+        (cond
+          (= JsonToken/END_OBJECT token) address
+          (= JsonToken/FIELD_NAME token)
+          (let [field (.currentName parser)
+                value-token (.nextToken parser)]
+            (if (#{"province" "district" "ward"} field)
+              (do
+                (when (or (= JsonToken/START_OBJECT value-token)
+                          (= JsonToken/START_ARRAY value-token))
+                  (throw (ex-info "Address fields must be scalar values" {:field field})))
+                (recur (assoc address (keyword field) (.readValue address-mapper parser Object))))
+              (do (.skipChildren parser) (recur address))))
+          :else (throw (ex-info "Expected a field or the end of the address object" {})))))
+    (if (= JsonToken/START_ARRAY (.currentToken parser))
+      (throw (ex-info "Expected an address object" {}))
+      (.readValue address-mapper parser Object))))
+
 (defn read-json-line
   "Reads an order object from `line`. Preserves guaranteed fields and classifies each
   measurement without expanding its exponent. Ignores unrecognized top-level fields."
@@ -51,8 +72,8 @@
             (recur (case field
                      "order_id" (assoc order :order_id (.getText parser))
                      "created_at" (assoc order :created_at (.getText parser))
-                     "from" (assoc order :from (.readValue address-mapper parser Object))
-                     "to" (assoc order :to (.readValue address-mapper parser Object))
+                     "from" (assoc order :from (read-address parser))
+                     "to" (assoc order :to (read-address parser))
                      "weight_g" (assoc order :weight_g (read-measurement parser))
                      "length_cm" (assoc order :length_cm (read-measurement parser))
                      "width_cm" (assoc order :width_cm (read-measurement parser))
