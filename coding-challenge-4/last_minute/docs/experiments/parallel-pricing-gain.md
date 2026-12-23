@@ -25,7 +25,7 @@ category: decision-driving
 
 ```bash
 cd dev/spikes/parallel-pricing-gain
-clojure -M -m spike.e1-e2-e3
+clojure -M:prof -m spike.e1-e2-e3
 clojure -M -m cp.bench
 clojure -T:build uber
 /usr/bin/time -l java -jar target/engine.jar ../../../../load/data jsonista < orders-1m.jsonl > out.jsonl

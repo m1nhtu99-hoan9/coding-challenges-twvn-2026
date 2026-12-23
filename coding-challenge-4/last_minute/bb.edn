@@ -116,7 +116,8 @@
                            [clojure.string :as str])
                 :task (let [cmd ["clojure" "-M:test:ext-routing-test"
                                  "-m" "last-minute.coding-challenge-4.test-runner"
-                                 "last-minute.coding-challenge-4.ext-routing-graphhopper-test"]
+                                 "last-minute.coding-challenge-4.ext-routing-graphhopper-test"
+                                 "last-minute.coding-challenge-4.ext-routing-demo-test"]
                             res (apply process/shell {:continue true :out :string :err :string} cmd)
                             out (or (:out res) "")
                             err (or (:err res) "")
