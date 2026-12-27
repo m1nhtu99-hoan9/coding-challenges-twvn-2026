@@ -1,3 +1,11 @@
+> **Personal archive of coding challenge 4.** This fork keeps the [`last_minute` team's solution](coding-challenge-4/last_minute/README.md) and what Thomas learned while building it. For the challenge itself, go to the [official repository](https://github.com/twvn-dev-community-coding-challenge/coding-challenges).
+>
+> - **Judged version:** commit [`05ed437`](https://github.com/twvn-dev-community-coding-challenge/coding-challenges/pull/27/commits/05ed4379), submitted as [PR #27](https://github.com/twvn-dev-community-coding-challenge/coding-challenges/pull/27). Later commits are fixes and learning. The judges did not score them.
+> - **Not maintained:** do not use this code in production.
+> - **Not our work:** the folders for challenges 1 to 3, and the rest of this page, come from the organisers' repository.
+
+---
+
 # Coding Challenge 2026
 
 Welcome to the TWVN Coding Challenge! Whether you're a seasoned developer or just starting your journey, this event is designed for **YOU**. This is a safe, fun space to experiment with new technologies, learn from your peers, and grow your skills — all while having a great time!
