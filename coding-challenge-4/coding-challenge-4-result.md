@@ -78,7 +78,7 @@ The seven review categories total 70 points. Presentation (30 points max; 25 awa
 - A 400-digit integer weight overflows `JSON.parse` to `Infinity` and returns `BAD_WEIGHT` instead of `TOO_HEAVY`.
 - `scripts/gate/run.sh` reads `.gate/vitest.json` without directly checking Vitest's exit status.
 
-[Full review](last-man-standing-2026-12-24.md)
+[Full review](https://github.com/twvn-dev-community-coding-challenge/coding-challenges/blob/main/coding-challenge-4/last-man-standing-2026-12-24.md)
 
 ---
 
@@ -99,7 +99,7 @@ The seven review categories total 70 points. Presentation (30 points max; 25 awa
 - A 400-digit integer weight overflows `JSON.parse` to `Infinity` and returns `BAD_WEIGHT` instead of `TOO_HEAVY`.
 - Minor defensive polish: `normalise()` throws on a `null` province, and capacity keys omit vehicle type.
 
-[Full review](whatever-2026-12-24.md)
+[Full review](https://github.com/twvn-dev-community-coding-challenge/coding-challenges/blob/main/coding-challenge-4/whatever-2026-12-24.md)
 
 ---
 
@@ -121,7 +121,7 @@ The seven review categories total 70 points. Presentation (30 points max; 25 awa
 - `BufWriter` does not flush stdout per line, and overflowing huge weights (`10^30` / 400 digits) cause the CLI to exit with status `1` (`−2` Service).
 - Missing automated test for compatibility rule 1 (`−1` Tests); no test-first commit pairs for TDD bonus.
 
-[Full review](all-you-need-are-types-2026-12-24.md)
+[Full review](https://github.com/twvn-dev-community-coding-challenge/coding-challenges/blob/main/coding-challenge-4/all-you-need-are-types-2026-12-24.md)
 
 ---
 
@@ -143,6 +143,6 @@ The seven review categories total 70 points. Presentation (30 points max; 25 awa
 - Hard-coded vehicle per lane and `float64` overflow on 400-digit weights (`−2` Pricing); buffered stdout, `(hub_id, date)` sharding, and 1 MiB `bufio.Scanner` line cap (`−3` Service).
 - `make verify` fails at head due to a fuel-file mismatch in `data-vn/`, 8 files fail `gofmt`, and `README.md` contains contradictions (`−4` across Tests, AI, and Documentation); squashed single commit prevented TDD verification.
 
-[Full review](johnny-2026-12-24.md)
+[Full review](https://github.com/twvn-dev-community-coding-challenge/coding-challenges/blob/main/coding-challenge-4/johnny-2026-12-24.md)
 
 ---
