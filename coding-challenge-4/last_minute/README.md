@@ -6,6 +6,39 @@ Thomas led the Clojure rebuild. Grace led the requirements audit and follow-up c
 
 The engine clears all 19 worked-example blocks (22 orders) and meets the 60-second budget for 1,000,000 orders on OpenJDK 25.0.2. The load check compares the quote stream with the independent Python oracle and checks that both produce the same SHA-256 (`320e51cf545064a5dffeca3ee675c464a0993f5bda454452ba33aecde0d613a4`).
 
+## Status and known limitations
+
+This solution is frozen. [PR #2](https://github.com/m1nhtu99-hoan9/coding-challenges-twvn-2026/pull/2) merged on 27 December 2026 and was the last change to the code. No more fixes are planned, so the limitations below will stay.
+
+### The address reader leaves about a third of addresses unanswered
+
+The optional address reader turns free text into a province, a district and a ward. The first version guessed and decided in one step, so each new way to write an address needed another fix. In the redesign, a reader only suggests an address, and fixed rules decide whether the answer is certain.
+
+Adding a model did not close the gap. We compared three readers on addresses that a script generated from the public mapping file. On 27 December 2026, no reader gave a wrong answer marked as certain, but each one left many addresses unanswered:
+
+| Reader | Correct and certain |
+| --- | ---: |
+| Rules in Clojure | 375 of 550 (68%) |
+| Python language libraries (`underthesea` and `rapidfuzz`) | 267 of 550 (49%) |
+| Local language model (`qwen2.5:1.5b`) | 4 of 79 (5%) |
+
+The language model ran on a smaller sample. On those 79 addresses, the Clojure rules answered 49 addresses (62%).
+
+We stopped there. Each model or rule covers some new spellings and misses others, and the fixed rules can confirm only the 22 addresses in the public mapping file. We did not test real customer addresses, or a larger or hosted model, so both questions stay open. The [13 December experiment](docs/working-with-ai.md#frozen-address-redesign-experiment-pr-2-merged-after-judging) and the [address reader guide](docs/extensions/address-nlp.md#proposer-and-verifier) have the details.
+
+### The engine runs as one process and keeps its state in memory
+
+- A restart loses everything. That includes all bookings and the order history. [ADR 0007](docs/decisions/0007-from-1m-to-20m-orders.md) proposes a standby machine, but nobody has built or tested one.
+- Memory use grows. The engine keeps the first quote for every order ID, so that it can repeat the same answer when a duplicate order arrives.
+- One order can stop the engine. If a new capacity board makes an order impossible to fit, the engine writes no quote for that order or for the orders after it.
+- Several tests for full hubs, duplicate orders and backward compatibility call `quote-orders-pure`, a separate copy of the booking loop. A bug in the real loop could pass those tests. The judges took one point.
+
+The section on [contract and demo limitations](#documented-contract-and-demo-limitations) covers number sizes, dates and text handling.
+
+### The other extensions are demos
+
+The capacity-hold server also loses its state on a restart. The code has functions to write a log and replay it, but the server never calls them. The street-routing demo covers only central Hà Nội and central Hồ Chí Minh City, and the quote engine does not use it.
+
 ## Run the submission
 
 Start in `coding-challenge-4/last_minute/` with Bash and [mise](https://mise.jdx.dev/getting-started.html) available. First-time setup needs network access for the pinned tools and Maven dependencies.
@@ -182,13 +215,13 @@ In the extension demos, `ext.vehicle-fit/truck-class-for-weight` classifies `:li
 
 Thomas coordinated the rebuild through `omp` and `herdr`, giving each agent named files and keeping repository-level rules in [the repository agent guide](AGENTS.md) and scrubbed task briefs in [docs/ai-briefs/README.md](docs/ai-briefs/README.md). Agents prototyped measurable choices in `$TMPDIR`, drafted ADRs and experiment records, ran Babashka verification scripts, and rebuilt the engine test-first slice by slice. Thomas made every product, policy, and taste decision, reviewed drafts, and approved what entered the repository.
 
-The team checked AI output with `clj-kondo` clock-purity lint, Malli-instrumented tests, byte-identical parity against an independent Python oracle on 1,000,000 orders, Babashka link and publication-safety checks, and read-only reviews by a different vendor's model. See [Working with AI](docs/working-with-ai.md) for Thomas's rebuild workflow, [The PR review loop (2026-12-13)](docs/working-with-ai.md#the-pr-review-loop-2026-12-13) for the landed PR #1 review and test-first fixes alongside the unmerged address-proposer experiment, and the [submission revision map](docs/submission-revision-map.md) for how historical review SHAs map to reachable branch commits.
+The team checked AI output with `clj-kondo` clock-purity lint, Malli-instrumented tests, byte-identical parity against an independent Python oracle on 1,000,000 orders, Babashka link and publication-safety checks, and read-only reviews by a different vendor's model. See [Working with AI](docs/working-with-ai.md) for Thomas's rebuild workflow, [The PR review loop (2026-12-13)](docs/working-with-ai.md#the-pr-review-loop-2026-12-13) for the landed PR #1 review and test-first fixes alongside the address-proposer experiment, which merged after judging, and the [submission revision map](docs/submission-revision-map.md) for how historical review SHAs map to reachable branch commits.
 
 ## Further documentation
 
 - [docs/reproduce.md](docs/reproduce.md): cold-clone reproduction guide for the baseline engine, current extensions, historical experiments, and agent provenance.
 - [docs/drivers.md](docs/drivers.md) and [GLOSSARY.md](GLOSSARY.md): challenge forces, priority rule, evidence labels, and domain terms (`shop`, `depot`, `hub`, `board`, `hub capacity book`, `seen orders`).
-- [docs/decisions/](docs/decisions/): architecture decision records for runtime, value records and [exact arithmetic](docs/decisions/0010-exact-arithmetic-and-representation-bounds.md), [capacity flooring](docs/decisions/0011-floor-capacity-at-the-booking-boundary.md), dated board lookup, contracts, libraries, single-writer output order, scaling, doc linking, and rule placement. [AGENTS.md](AGENTS.md#where-to-find-decisions-and-evidence) says which record governs which task.
+- [docs/decisions/](docs/decisions/): architecture decision records for runtime, value records and [exact arithmetic](docs/decisions/0010-exact-arithmetic-and-representation-bounds.md), [capacity flooring](docs/decisions/0011-floor-capacity-at-the-booking-boundary.md), dated board lookup, contracts, libraries, single-writer output order, scaling, doc linking, and rule placement. [`AGENTS.md`](AGENTS.md#where-to-find-decisions-and-evidence) says which record governs which task.
 - [docs/experiments/](docs/experiments/) and [dev/spikes/](dev/spikes/): experiment records paired with their runnable spikes.
 - [docs/bug-reports/README.md](docs/bug-reports/README.md): standalone defect reports from security and operational hardening (reproduction steps, root causes, fixes, and residual trade-offs).
 - [docs/extensions/README.md](docs/extensions/README.md) and [the repository agent guide](AGENTS.md): built vs future extension boundaries and coding-agent guards.
