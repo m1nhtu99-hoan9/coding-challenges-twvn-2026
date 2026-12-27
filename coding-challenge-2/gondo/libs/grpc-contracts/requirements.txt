@@ -1,6 +1,0 @@
-grpcio>=1.68.0
-grpcio-reflection>=1.68.0
-grpcio-tools>=1.68.0
-protobuf>=5.29.0
-pytest>=8.0.0
-ruff>=0.8.0
