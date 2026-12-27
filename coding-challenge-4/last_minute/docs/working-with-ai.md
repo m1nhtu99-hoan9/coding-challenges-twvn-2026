@@ -129,7 +129,7 @@ Thomas separated writing from judging by putting the fixer and the reviewers on 
 - [pr1-fixer.md](ai-briefs/pr1-fixer.md): test-first remediation of the open PR #1 findings on the PR branch while the author was away, with truthful commit provenance and thread replies.
 - [pr1-gap-tracing.md](ai-briefs/pr1-gap-tracing.md): separate coordinator addendum asking the fixer and reviewer to trace each finding's provenance and add or propose a class-level guard or sensor.
 - [pr1-reviewer-2.md](ai-briefs/pr1-reviewer-2.md): takeover review brief after the first reviewer hit its usage limit, adding adversarial probes, revert-GREEN sensor checks, and disambiguation of ambiguous claims.
-- [address-proposer.md](ai-briefs/address-proposer.md): separate-branch architecture experiment comparing address proposers behind a single Clojure verifier (frozen and unmerged).
+- [address-proposer.md](ai-briefs/address-proposer.md): separate-branch architecture experiment comparing address proposers behind a single Clojure verifier (merged into this archive after judging, then frozen).
 - [final-fix.md](ai-briefs/final-fix.md): follow-up task after `359029a` for a post-merger district conflict and a validation pass on [reproduce.md](reproduce.md). OpenAI Codex completed the work in `1f90478`, `1762652`, and `252b01e`, recording its own name in the commit bodies instead of the brief's Claude Opus 5.5 template.
 
 | Role | Tooling and model provenance | Permissions and scope | Primary outputs |
@@ -207,7 +207,9 @@ Observed in the fixer handoff at `359029a` versus `252b01e` across both parser m
 
 At `252b01e`, the fixer handoff reported passing gates across the baseline and extension suites. Baseline runs passed `bb check:engine` (`62` tests, `1,220` assertions, `0` lint warnings), `bb test:worked-examples` (`19/19` blocks, `22` orders), and `bb bench:load --with-oracle` (`1,000,000` lines in `10.90 s`, engine and oracle SHA-256 `320e51cf545064a5dffeca3ee675c464a0993f5bda454452ba33aecde0d613a4`). Extension runs passed `bb test:address` (`15` tests, `946` assertions), `bb ext:address-eval` unchanged (`34/42` deterministic `33/33` precision; `39/42` hybrid `34/34` precision), `bb test:http` (`11` tests, `117` assertions), and `bb test:routing` (`4` tests, `243` assertions). Script and doc checks passed `bb test:checks` (`12/12`), `bb check:docs`, `bb check:index-counts`, and `bb check:public-safe` (`0` hits).
 
-### Frozen address-redesign experiment (PR #2, unmerged)
+### Frozen address-redesign experiment (PR #2, merged after judging)
+
+> **Update, 27 December 2026:** the redesign is now in this archive. It merged through [PR #2 of the personal archive](https://github.com/m1nhtu99-hoan9/coding-challenges-twvn-2026/pull/2), after the judges scored `05ed437`. The text below describes the state on 13 December, when the redesign was on a separate branch.
 
 The PR #1 parser fixes above landed on `coding-challenge-4/last_minute`. By contrast, the address-proposer redesign below did not land: rather than keep patching delimiters one by one, Thomas commissioned an isolated prototype ([address-proposer.md](ai-briefs/address-proposer.md)) on branch `coding-challenge-4/address-proposer` ([PR #2](https://github.com/tw-thomas-hoang/coding-challenges-twvn-2026/pull/2), commits `7a8feca`–`631ea78`) and left that branch unmerged. Each prototyped proposer (rules, Clojure mentions, Python natural language processing (NLP), hybrid, or a local 1.5B model through `ollama` `qwen2.5:1.5b`) only suggests province, district, and ward. One Clojure verifier then decides `:sure` versus `:not-sure` against `mapping.csv`.
 
