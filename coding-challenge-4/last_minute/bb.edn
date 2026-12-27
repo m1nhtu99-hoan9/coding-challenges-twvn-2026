@@ -1,0 +1,213 @@
+{:paths ["scripts"]
+ :tasks
+ {check {:doc "Run local checks (default: --docs; flags: --docs, --public-safe, --all, --help)"
+         :requires ([last-minute.coding-challenge-4.checks.cli :as cli])
+         :task (cli/main *command-line-args*)}
+  check:docs {:doc "Run doc-link/structure and heading-anchor checks"
+              :requires ([last-minute.coding-challenge-4.checks.cli :as cli])
+              :task (cli/main ["--docs"])}
+  check:doc-links {:doc "Run doc-link, ADR-experiment symmetry, and experiment structure check"
+                   :requires ([last-minute.coding-challenge-4.checks.doc-links :as doc-links])
+                   :task (doc-links/main *command-line-args*)}
+  check:heading-links {:doc "Run local Markdown target and heading-anchor checks in README.md, AGENTS.md, GLOSSARY.md, and docs/"
+                       :requires ([last-minute.coding-challenge-4.checks.heading-links :as heading-links])
+                       :task (heading-links/main *command-line-args*)}
+  check:index-counts {:doc "Reject fast-changing counts (decision ranges, heading anchors, test counts) in index docs"
+                      :requires ([last-minute.coding-challenge-4.checks.index-counts :as index-counts])
+                      :task (index-counts/main *command-line-args*)}
+  check:public-safe {:doc "Run the publication scan for local-path prefixes"
+                     :requires ([last-minute.coding-challenge-4.checks.cli :as cli])
+                     :task (cli/main (into ["--public-safe"] *command-line-args*))}
+  check:all {:doc "Run docs checks and the publication scan"
+             :requires ([last-minute.coding-challenge-4.checks.cli :as cli])
+             :task (cli/main ["--all"])}
+  test:checks {:doc "Run seeded fixture and mode tests in $TMPDIR"
+               :requires ([last-minute.coding-challenge-4.checks.test-checks :as test-checks])
+               :task (test-checks/main *command-line-args*)}
+  check:engine {:doc "Run clj-kondo purity lint and engine tests with reflection guard"
+                :requires ([last-minute.coding-challenge-4.checks.engine :as engine])
+                :task (engine/main-check *command-line-args*)}
+  check:security {:doc "Run closed-pipe EPIPE, isolated TMPDIR smoke, and Trivy resolved-JAR CVE gate"
+                  :task (apply shell "python3" "scripts/check_runtime_and_supply_chain.py" *command-line-args*)}
+  test:engine {:doc "Run Clojure engine tests (optional namespace filter args)"
+               :requires ([last-minute.coding-challenge-4.checks.engine :as engine])
+               :task (engine/main-test *command-line-args*)}
+  test:worked-examples {:doc "Run all 19 blocks (22 orders) of worked-examples.json through ./run.sh"
+                        :requires ([last-minute.coding-challenge-4.checks.worked-examples :as worked-examples])
+                        :task (worked-examples/main *command-line-args*)}
+  bench:load {:doc "Run AC-09 1,000,000-order acceptance benchmark (optional --with-oracle)"
+              :requires ([last-minute.coding-challenge-4.checks.load-bench :as load-bench])
+              :task (load-bench/main *command-line-args*)}
+  ext:demo {:doc "Run post-baseline Jetty 12 capacity-hold last-room race demo (uses :ext-http alias)"
+            :task (shell "clojure" "-M:ext-http" "-m" "last-minute.coding-challenge-4.ext.http-demo" "../data")}
+  ext:story-demo {:doc "Run the five-act post-baseline extension story in one command (uses :ext-http:ext-routing aliases)"
+                  :task (apply shell "clojure" "-M:ext-http:ext-routing" "-m" "last-minute.coding-challenge-4.ext.story-demo" *command-line-args*)}
+  ext:serve {:doc "Start post-baseline Jetty 12 capacity-hold HTTP server (default port 8080, uses :ext-http alias)"
+             :task (apply shell "clojure" "-M:ext-http" "-m" "last-minute.coding-challenge-4.ext.http-ring" "serve" *command-line-args*)}
+  test:http {:doc "Run Ring + reitit + Muuntaja on Jetty 12 contract, adversarial, and concurrent property tests (uses :ext-http-test alias)"
+             :requires ([babashka.process :as process]
+                        [clojure.string :as str])
+             :task (let [cmd ["clojure" "-M:test:ext-http-test"
+                              "-m" "last-minute.coding-challenge-4.test-runner"
+                              "last-minute.coding-challenge-4.ext-capacity-hold-adversarial-test"]
+                         res (apply process/shell {:continue true :out :string :err :string} cmd)
+                         out (or (:out res) "")
+                         err (or (:err res) "")
+                         combined (str out "\n" err)]
+                     (when-not (str/blank? out) (print out) (flush))
+                     (when-not (str/blank? err) (binding [*out* *err*] (println (str/trimr err))))
+                     (cond
+                       (not (zero? (:exit res))) (System/exit (:exit res))
+                       (str/includes? combined "Reflection warning")
+                       (do (binding [*out* *err*] (println "FAIL: Reflection warnings detected during HTTP test run."))
+                           (System/exit 1))
+                       :else nil))}
+  ext:fetch-osm {:doc "Download pinned Geofabrik Vietnam OSM extract into .map-cache/ and verify SHA-256 (also verifies pinned city slices if present; optional --source <local-pbf>)"
+                 :requires ([babashka.fs :as fs]
+                            [babashka.process :as process]
+                            [clojure.string :as str])
+                 :task (let [url "https://download.geofabrik.de/asia/vietnam/vietnam-261209.osm.pbf"
+                             expected-sha "e950bfff45f3f4c2083d8b66be3e16b5fa3f6a2faa5c4d1c097bd8f9b9273ddf"
+                             slice-shas {"hanoi-center.osm.pbf" "9611cf25f380f6040c5311f64f476f8a2e5a9a3ffa9b4e7953187f6b1bd58b93"
+                                         "hcmc-center.osm.pbf"  "7966fa94a8b4ba43f2ccc479875223cf4f7c3c2bff984fb84325a76f1da2fdea"}
+                             out-dir ".map-cache"
+                             out-file (str out-dir "/vietnam-261209.osm.pbf")
+                             args (vec *command-line-args*)
+                             local-src (->> (partition 2 1 args)
+                                            (some (fn [[k v]] (when (= k "--source") v))))
+                             sha256-of (fn [p]
+                                         (-> (process/shell {:out :string} "shasum" "-a" "256" p)
+                                             :out str/trim (str/split (re-pattern "\\s+")) first))]
+                         (fs/create-dirs out-dir)
+                         (if (and (fs/regular-file? out-file)
+                                  (= expected-sha (sha256-of out-file)))
+                           (println "SHA-256 verified:" out-file expected-sha)
+                           (let [pending (fs/create-temp-file {:dir out-dir :prefix ".download-"})]
+                             (try
+                               (if local-src
+                                 (do
+                                   (println "Copying local extract" local-src "->" out-file)
+                                   (fs/copy local-src pending {:replace-existing true}))
+                                 (do
+                                   (println "Downloading pinned extract" url "->" out-file)
+                                   (process/shell "curl" "-fsSL" "-o" (str pending) url)))
+                               (let [actual-sha (sha256-of (str pending))]
+                                 (when-not (= expected-sha actual-sha)
+                                   (throw (ex-info "Extract SHA-256 mismatch; check --source or retry the download."
+                                                   {:expected expected-sha :actual actual-sha}))))
+                               (fs/move pending out-file {:replace-existing true :atomic-move true})
+                               (println "SHA-256 verified:" out-file expected-sha)
+                               (finally
+                                 (fs/delete-if-exists pending)))))
+                         (doseq [[fname exp] slice-shas]
+                           (let [p (str out-dir "/" fname)]
+                             (when (fs/exists? p)
+                               (let [act (sha256-of p)]
+                                 (if (= exp act)
+                                   (println "SHA-256 verified:" p act)
+                                   (do
+                                     (binding [*out* *err*]
+                                       (println "ERROR: SHA-256 mismatch for" p)
+                                       (println "  expected:" exp)
+                                       (println "  actual:  " act))
+                                     (System/exit 1))))))))}
+  test:routing {:doc "Run in-process GraphHopper routing integration and property tests (uses :ext-routing-test alias)"
+                :requires ([babashka.process :as process]
+                           [clojure.string :as str])
+                :task (let [cmd ["clojure" "-M:test:ext-routing-test"
+                                 "-m" "last-minute.coding-challenge-4.test-runner"
+                                 "last-minute.coding-challenge-4.ext-routing-graphhopper-test"
+                                 "last-minute.coding-challenge-4.ext-routing-demo-test"]
+                            res (apply process/shell {:continue true :out :string :err :string} cmd)
+                            out (or (:out res) "")
+                            err (or (:err res) "")
+                            combined (str out "\n" err)]
+                        (when-not (str/blank? out) (print out) (flush))
+                        (when-not (str/blank? err) (binding [*out* *err*] (println (str/trimr err))))
+                        (cond
+                          (not (zero? (:exit res))) (System/exit (:exit res))
+                          (str/includes? combined "Reflection warning")
+                          (do (binding [*out* *err*] (println "FAIL: Reflection warnings detected during routing test run."))
+                              (System/exit 1))
+                          :else nil))}
+  ext:routing-demo {:doc "Run end-to-end vehicle-fit + cached in-process GraphHopper routing + p90 promise demo"
+                    :task (apply shell "clojure" "-M:ext-routing" "-m" "last-minute.coding-challenge-4.ext.routing-demo" *command-line-args*)}
+  ext:setup-address-nlp {:doc "Create address-NLP venv from hashed data/ext/address-nlp-requirements.txt using mise-pinned Python 3.14.7 (optional: --venv <dir>, --force)"
+                         :requires ([babashka.fs :as fs]
+                                    [babashka.process :as process]
+                                    [clojure.string :as str])
+                         :task (let [expected-py "3.14.7"
+                                     args (vec *command-line-args*)
+                                     venv-dir (or (->> (partition 2 1 args)
+                                                       (some (fn [[k v]] (when (= k "--venv") v))))
+                                                  ".venv-address-nlp")
+                                     force? (boolean (some (fn [a] (= "--force" a)) args))
+                                     venv-py (str venv-dir "/bin/python")
+                                     py-version (fn [exe]
+                                                  (-> (process/shell {:out :string}
+                                                                     exe "-c" "import sys; print('.'.join(map(str, sys.version_info[:3])))")
+                                                      :out str/trim))]
+                                 (when (and (or (fs/exists? venv-dir) (fs/sym-link? venv-dir))
+                                            (or (fs/sym-link? venv-dir)
+                                                (not (fs/regular-file? (fs/path venv-dir "pyvenv.cfg")))))
+                                   (throw (ex-info "Refusing to replace an unrecognized venv; choose a new --venv directory."
+                                                   {:venv venv-dir})))
+                                 (when (or force? (not (fs/exists? venv-py)))
+                                   (let [mise-py (-> (process/shell {:out :string} "mise" "which" "python")
+                                                     :out str/trim)]
+                                     (when (or (str/blank? mise-py) (not (fs/exists? mise-py)))
+                                       (throw (ex-info "Could not resolve pinned Python; run mise install."
+                                                       {:python mise-py})))
+                                     (let [actual (py-version mise-py)]
+                                       (when-not (= expected-py actual)
+                                         (throw (ex-info "Pinned Python version mismatch; run mise install."
+                                                         {:expected expected-py :actual actual}))))
+                                     (when (and force? (fs/exists? venv-dir))
+                                       (fs/delete-tree venv-dir))
+                                     (process/shell "uv" "venv" venv-dir "--python" mise-py
+                                                    "--no-python-downloads" "--allow-existing")))
+                                 (let [actual (py-version venv-py)]
+                                   (when-not (= expected-py actual)
+                                     (throw (ex-info "Venv Python version mismatch; pass --force to rebuild."
+                                                     {:expected expected-py :actual actual})))
+                                   (process/shell "uv" "pip" "install" "--python" venv-py
+                                                  "--require-hashes" "-r" "data/ext/address-nlp-requirements.txt")
+                                   (println "Verified address-NLP venv:" venv-py "(Python" actual ")")))}
+  test:address {:doc "Run libpython-clj + underthesea Vietnamese address normalizer tests (uses :ext-address-nlp-test alias)"
+                :requires ([babashka.process :as process]
+                           [clojure.string :as str])
+                :task (let [cmd ["clojure" "-M:test:ext-address-nlp-test"
+                                 "-m" "last-minute.coding-challenge-4.test-runner"
+                                 "last-minute.coding-challenge-4.ext-address-nlp-python-test"]
+                            res (apply process/shell {:continue true :out :string :err :string} cmd)
+                            out (or (:out res) "")
+                            err (or (:err res) "")
+                            combined (str out "\n" err)]
+                        (when-not (str/blank? out) (print out) (flush))
+                        (when-not (str/blank? err) (binding [*out* *err*] (println (str/trimr err))))
+                        (cond
+                          (not (zero? (:exit res))) (System/exit (:exit res))
+                          (str/includes? combined "Reflection warning")
+                          (do (binding [*out* *err*] (println "FAIL: Reflection warnings detected during address test run."))
+                              (System/exit 1))
+                          :else nil))}
+  test:address-proposer {:doc "Run the proposer contract test at the Clojure–Python boundary (set CC4_OLLAMA_MODEL to include ollama)"
+                         :requires ([babashka.process :as process]
+                                    [clojure.string :as str])
+                         :task (let [res (process/shell {:continue true :out :string :err :string}
+                                                        "clojure" "-M:test:ext-address-nlp-test"
+                                                        "-m" "last-minute.coding-challenge-4.test-runner"
+                                                        "last-minute.coding-challenge-4.ext-address-proposer-contract-test")
+                                     combined (str (:out res) "\n" (:err res))]
+                                 (print (:out res)) (flush)
+                                 (binding [*out* *err*] (println (str/trimr (or (:err res) ""))))
+                                 (cond
+                                   (not (zero? (:exit res))) (System/exit (:exit res))
+                                   (str/includes? combined "Reflection warning")
+                                   (do (binding [*out* *err*] (println "FAIL: Reflection warnings detected."))
+                                       (System/exit 1))
+                                   :else nil))}
+  ext:address-proposer-eval {:doc "Run the proposer/verifier experiments (held-out set, panel, public data, bridge log, disagreements); flags: --out DIR --ollama MODEL --ollama-n N"
+                             :task (apply shell "clojure" "-M:test:ext-address-nlp-test" "-m" "last-minute.coding-challenge-4.address-proposer-experiments" *command-line-args*)}
+  ext:address-eval {:doc "Run Vietnamese address normalisation evaluation (deterministic gazetteer + libpython-clj underthesea fallback)"
+                    :task (apply shell "clojure" "-M:ext-address-nlp" "-m" "last-minute.coding-challenge-4.ext.address-nlp-python" *command-line-args*)}}}
